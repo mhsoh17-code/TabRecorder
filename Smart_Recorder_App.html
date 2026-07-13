@@ -664,7 +664,7 @@
                 <div class="player-time" id="playerTime">00:00 / 00:00</div>
             </div>
             
-            <input type="text" id="classNameInput" class="class-name-input" placeholder="...عنوان کلاس (مثال: ریاضی جلسه ۱)">
+            <input type="text" id="classNameInput" class="class-name-input" placeholder="...عنوان جلسه">
             
             <div class="actions-container">
                 <button class="liquid-glass-btn btn-tg" id="sendTgBtn">
@@ -1213,7 +1213,7 @@
                                        ? customPercent 
                                        : (duration ? (audioPlayer.currentTime / duration) : 0);
 
-            // Draw bars
+            // Draw bars - always the same muted gray color, no color split
             for (let i = 0; i < totalBars; i++) {
                 let normHeight = (barsData[i] / maxLevel) * height * 0.75;
                 normHeight = Math.max(3, normHeight); // Ensure minimum bar height
@@ -1221,12 +1221,7 @@
                 const x = startX + i * (barWidth + barGap);
                 const y = (height - normHeight) / 2;
 
-                const barPercent = i / totalBars;
-                if (barPercent <= currentPlayPercent) {
-                    wCtx.fillStyle = 'var(--primary-emerald)';
-                } else {
-                    wCtx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-                }
+                wCtx.fillStyle = 'rgba(160, 160, 170, 0.45)';
 
                 wCtx.beginPath();
                 wCtx.roundRect(x, y, barWidth, normHeight, barWidth / 2);
