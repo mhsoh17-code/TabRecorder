@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Class Recorder</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Vazirmatn:wght@400;700&display=swap');
+
+        :root {
+            --bg-dark: #09090b;
+            --card-bg: rgba(18, 18, 24, 0.75);
+            --border-glow: rgba(255, 255, 255, 0.08);
+            --emerald-glow: rgba(16, 185, 129, 0.25);
+            --orange-glow: rgba(249, 115, 22, 0.25);
+            --primary-emerald: #10b981;
+            --primary-orange: #f97316;
+            --text-primary: #f4f4f5;
+            --text-secondary: #a1a1aa;
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Outfit', 'Vazirmatn', sans-serif;
+            background: radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.06) 0%, transparent 40%),
+                        radial-gradient(circle at 85% 85%, rgba(249, 115, 22, 0.06) 0%, transparent 40%),
+                        var(--bg-dark);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        .recorder-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(35px) saturate(180%);
+            -webkit-backdrop-filter: blur(35px) saturate(180%);
+            border: 1px solid var(--border-glow);
+            border-radius: 28px;
+            padding: 40px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), 
+                        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            text-align: center;
+        }
+
+        h1.app-title {
+            margin: 0 0 35px 0;
+            font-size: 28px;
+            font-weight: 500;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* --- LIQUID GLASS BUTTONS --- */
+        .liquid-glass-btn {
+            position: relative;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: white;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 500;
+            border-radius: 50px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: hidden;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.15),
+                        inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        .liquid-glass-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 100%);
+            pointer-events: none;
+        }
+
+        /* Giant Circle Record Button (Idle) */
+        .record-trigger {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.12) 100%);
+            border-color: rgba(52, 211, 153, 0.3);
+            box-shadow: 0 20px 40px rgba(16, 185, 129, 0.15),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            margin: 40px auto;
+        }
+
+        .record-trigger:hover {
+            transform: scale(1.05);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.35) 0%, rgba(5, 150, 105, 0.2) 100%);
+            box-shadow: 0 25px 50px rgba(16, 185, 129, 0.25),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            border-color: rgba(52, 211, 153, 0.5);
+        }
+
+        .record-trigger:active {
+            transform: scale(0.98);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.45) 0%, rgba(5, 150, 105, 0.35) 100%);
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.2);
+        }
+
+        .record-trigger svg {
+            width: 42px;
+            height: 42px;
+            fill: none;
+            stroke: var(--primary-emerald);
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: all 0.3s ease;
+        }
+
+        .record-trigger:hover svg {
+            transform: scale(1.1);
+            stroke: #a7f3d0;
+            filter: drop-shadow(0 0 8px rgba(165, 243, 208, 0.6));
+        }
+
+        /* --- RECORDING UI --- */
+        .recording-box {
+            display: none;
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--primary-emerald);
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .status-dot.active {
+            animation: pulse-green 1.5s infinite;
+        }
+
+        .status-dot.silent {
+            background-color: var(--primary-orange);
+            animation: pulse-orange 1.5s infinite;
+        }
+
+        .timer-container {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            padding: 24px 30px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        .timer-text {
+            font-size: 48px;
+            font-weight: 300;
+            font-family: monospace;
+            letter-spacing: 2px;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+
+        .visualizer-canvas {
+            width: 100%;
+            height: 60px;
+            background: transparent;
+            margin-bottom: 30px;
+        }
+
+        .controls-row {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .ctrl-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+        }
+
+        /* Orange Liquid Glass for Pause/Stop */
+        .ctrl-btn.pause {
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.25) 0%, rgba(217, 119, 6, 0.12) 100%);
+            border-color: rgba(253, 186, 116, 0.3);
+            box-shadow: 0 10px 25px rgba(249, 115, 22, 0.15),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        .ctrl-btn.pause:hover {
+            transform: scale(1.06);
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.35) 0%, rgba(217, 119, 6, 0.2) 100%);
+            box-shadow: 0 15px 30px rgba(249, 115, 22, 0.25),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            border-color: rgba(253, 186, 116, 0.5);
+        }
+
+        .ctrl-btn.pause svg {
+            stroke: var(--primary-orange);
+        }
+
+        .ctrl-btn.pause:hover svg {
+            stroke: #ffedd5;
+            filter: drop-shadow(0 0 8px rgba(253, 186, 116, 0.6));
+        }
+
+        .ctrl-btn.stop {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(185, 28, 28, 0.12) 100%);
+            border-color: rgba(252, 165, 165, 0.3);
+            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.15),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        .ctrl-btn.stop:hover {
+            transform: scale(1.06);
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.35) 0%, rgba(185, 28, 28, 0.2) 100%);
+            box-shadow: 0 15px 30px rgba(239, 68, 68, 0.25),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            border-color: rgba(252, 165, 165, 0.5);
+        }
+
+        .ctrl-btn.stop svg {
+            stroke: #ef4444;
+        }
+
+        .ctrl-btn.stop:hover svg {
+            stroke: #fee2e2;
+            filter: drop-shadow(0 0 8px rgba(252, 165, 165, 0.6));
+        }
+
+        .ctrl-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: all 0.3s ease;
+        }
+
+        /* --- POST-RECORDING UI --- */
+        .post-record-box {
+            display: none;
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .check-badge {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--primary-emerald);
+            margin-bottom: 15px;
+            animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .check-badge svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .success-title {
+            font-size: 20px;
+            font-weight: 500;
+            color: #ffffff;
+            margin: 0 0 25px 0;
+        }
+
+        /* --- CUSTOM AUDIO PLAYER --- */
+        .custom-player {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+        }
+
+        .player-play-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #ffffff;
+            flex-shrink: 0;
+        }
+
+        .player-play-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: scale(1.05);
+        }
+
+        .player-play-btn svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+
+        .player-timeline {
+            flex-grow: 1;
+            height: 36px;
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+
+        .waveform-canvas {
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .player-knob {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ffffff;
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.8), 0 2px 4px rgba(0,0,0,0.5);
+            left: 0%;
+            pointer-events: none;
+            transition: left 0.1s linear;
+        }
+
+        .player-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-family: monospace;
+            min-width: 80px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .class-name-input {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(0, 0, 0, 0.2);
+            color: #ffffff;
+            font-family: 'Vazirmatn', sans-serif;
+            font-size: 15px;
+            margin-bottom: 25px;
+            text-align: right;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .class-name-input:focus {
+            border-color: rgba(16, 185, 129, 0.4);
+            background: rgba(0, 0, 0, 0.3);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.1), inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .class-name-input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Actions row post record */
+        .actions-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        /* Telegram button style */
+        .btn-tg {
+            flex-grow: 1;
+            padding: 14px 20px;
+            background: linear-gradient(135deg, rgba(0, 136, 204, 0.25) 0%, rgba(0, 170, 255, 0.12) 100%);
+            border-color: rgba(100, 200, 255, 0.3);
+            box-shadow: 0 8px 24px rgba(0, 136, 204, 0.15),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            font-size: 15px;
+            gap: 8px;
+        }
+
+        .btn-tg:hover {
+            background: linear-gradient(135deg, rgba(0, 136, 204, 0.35) 0%, rgba(0, 170, 255, 0.2) 100%);
+            box-shadow: 0 12px 32px rgba(0, 136, 204, 0.25),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+            border-color: rgba(100, 200, 255, 0.5);
+        }
+
+        .btn-tg:active {
+            transform: translateY(1px);
+        }
+
+        .btn-tg svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: #38bdf8;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .tg-link {
+            color: #38bdf8;
+            text-decoration: underline;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+
+        .tg-link:hover {
+            color: #7dd3fc;
+        }
+
+        /* Minimal circular Download button */
+        .btn-dl-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.12) 100%);
+            border-color: rgba(52, 211, 153, 0.3);
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.15),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-dl-icon:hover {
+            transform: scale(1.06);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.35) 0%, rgba(5, 150, 105, 0.2) 100%);
+            box-shadow: 0 12px 32px rgba(16, 185, 129, 0.25),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            border-color: rgba(52, 211, 153, 0.5);
+        }
+
+        .btn-dl-icon:active {
+            transform: scale(0.98);
+        }
+
+        .btn-dl-icon svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: var(--primary-emerald);
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: all 0.3s ease;
+        }
+
+        .btn-dl-icon:hover svg {
+            stroke: #a7f3d0;
+            filter: drop-shadow(0 0 8px rgba(165, 243, 208, 0.6));
+        }
+
+        /* New Record Button */
+        .btn-new-record {
+            width: 100%;
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2), 
+                        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+            gap: 6px;
+        }
+
+        .btn-new-record:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            transform: translateY(-2px);
+        }
+
+        .btn-new-record:active {
+            transform: translateY(1px);
+        }
+
+        .btn-new-record svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* --- LOADER / NOTIFICATION --- */
+        .loader-notification {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 13px;
+            color: #00aaff;
+            margin-top: 15px;
+            animation: pulse-text 1.5s infinite;
+        }
+
+        .loader-icon {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(0, 170, 255, 0.2);
+            border-top: 2px solid #00aaff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        @keyframes pulse-orange {
+            0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.5); }
+            70% { box-shadow: 0 0 0 10px rgba(249, 115, 22, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+        }
+
+        @keyframes pulse-text {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="recorder-container" id="panel">
+        <h1 class="app-title">Class Recorder</h1>
+        
+        <!-- IDLE STATE -->
+        <div id="idleState">
+            <button class="liquid-glass-btn record-trigger" id="startBtn" title="Start Recording">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                    <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+                    <line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- RECORDING STATE -->
+        <div class="recording-box" id="recordingBox">
+            <div class="status-badge">
+                <div class="status-dot active" id="statusDot"></div>
+                <span id="statusText">Listening</span>
+            </div>
+
+            <div class="timer-container">
+                <div class="timer-text" id="timeDisplay">00:00:00</div>
+            </div>
+
+            <canvas class="visualizer-canvas" id="visualizerCanvas"></canvas>
+
+            <div class="controls-row">
+                <button class="liquid-glass-btn ctrl-btn pause" id="pauseBtn" title="Pause/Resume">
+                    <svg viewBox="0 0 24 24" id="pauseIcon">
+                        <rect x="6" y="4" width="4" height="16"/>
+                        <rect x="14" y="4" width="4" height="16"/>
+                    </svg>
+                </button>
+                <button class="liquid-glass-btn ctrl-btn stop" id="stopBtn" title="Stop and Preview">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="4" y="4" width="16" height="16" rx="2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- POST-RECORDING STATE -->
+        <div class="post-record-box" id="postRecordBox">
+            <div class="check-badge">
+                <svg viewBox="0 0 24 24">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+            </div>
+            <h2 class="success-title">Recording Saved</h2>
+
+            <!-- Hidden original audio tag -->
+            <audio id="audioPlayer" style="display: none;"></audio>
+
+            <!-- Custom Premium Audio Player with Waveform -->
+            <div class="custom-player">
+                <button class="player-play-btn" id="playerPlayBtn" title="Play">
+                    <svg viewBox="0 0 24 24" id="playIconSvg">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                </button>
+                <div class="player-timeline" id="playerTimeline">
+                    <canvas id="waveformCanvas" class="waveform-canvas"></canvas>
+                    <div class="player-knob" id="playerProgressKnob"></div>
+                </div>
+                <div class="player-time" id="playerTime">00:00 / 00:00</div>
+            </div>
+            
+            <input type="text" id="classNameInput" class="class-name-input" placeholder="...عنوان کلاس (مثال: ریاضی جلسه ۱)">
+            
+            <div class="actions-container">
+                <button class="liquid-glass-btn btn-tg" id="sendTgBtn">
+                    <svg viewBox="0 0 24 24">
+                        <line x1="22" y1="2" x2="11" y2="13"/>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                    <span>Send to <a href="https://t.me/+ajXdqkCwe59iMzU0" target="_blank" class="tg-link" id="tgLink">Telegram Group</a></span>
+                </button>
+
+                <button class="liquid-glass-btn btn-dl-icon" id="downloadAgainBtn" title="Download to Device">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                </button>
+            </div>
+
+            <button class="liquid-glass-btn btn-new-record" id="newRecordBtn">
+                <svg viewBox="0 0 24 24">
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                </svg>
+                <span>New Record</span>
+            </button>
+
+            <!-- Loader Status Notification -->
+            <div class="loader-notification" id="tgLoader">
+                <div class="loader-icon"></div>
+                <span>Uploading file...</span>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Telegram configurations ---
+        const BOT_TOKEN = "8865595980:AAHiMjD-BuEjrnA6Jn4bfJwg7nypSyY8jKE";
+        const CHAT_ID = "-1004307473223";
+        // ---------------------------------
+
+        let mediaRecorder;
+        let audioContext;
+        let analyser;
+        let dataArray;
+        let animationId;
+        let chunks = [];
+        let startTime;
+        let timerInterval;
+        let elapsedTime = 0;
+        let recordedDurationSeconds = 0;
+        let wakeLock = null;
+        let finalAudioBlob = null;
+        
+        const SILENCE_THRESHOLD = 2;
+        const MAX_SILENCE_SECONDS = 600; 
+        
+        let silenceStartTimestamp = null;
+        let isSilent = false;
+
+        // Soundcloud waveform data collection
+        let recordedLevels = [];
+        let lastSampleTime = 0;
+        const SAMPLE_INTERVAL = 300; // sample level every 300ms
+
+        // UI states elements
+        const idleState = document.getElementById('idleState');
+        const recordingBox = document.getElementById('recordingBox');
+        const postRecordBox = document.getElementById('postRecordBox');
+
+        // Buttons & Statuses
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const timeDisplay = document.getElementById('timeDisplay');
+        const statusText = document.getElementById('statusText');
+        const statusDot = document.getElementById('statusDot');
+
+        // Custom Player elements
+        const audioPlayer = document.getElementById('audioPlayer');
+        const playerPlayBtn = document.getElementById('playerPlayBtn');
+        const playIconSvg = document.getElementById('playIconSvg');
+        const playerTimeline = document.getElementById('playerTimeline');
+        const playerProgressKnob = document.getElementById('playerProgressKnob');
+        const playerTime = document.getElementById('playerTime');
+        const waveformCanvas = document.getElementById('waveformCanvas');
+
+        // Post-record action elements
+        const downloadAgainBtn = document.getElementById('downloadAgainBtn');
+        const sendTgBtn = document.getElementById('sendTgBtn');
+        const tgLink = document.getElementById('tgLink');
+        const classNameInput = document.getElementById('classNameInput');
+        const tgLoader = document.getElementById('tgLoader');
+        const newRecordBtn = document.getElementById('newRecordBtn');
+
+        // Visualizer settings
+        const canvas = document.getElementById('visualizerCanvas');
+        const ctx = canvas.getContext('2d');
+        let prevHeights = [];
+
+        // SVGs for custom player
+        const playSvg = `<path d="M8 5v14l11-7z"/>`;
+        const pauseSvg = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
+
+        // SVGs for Pause/Resume Controls
+        const controlPauseSvg = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
+        const controlResumeSvg = `<polygon points="5 3 19 12 5 21 5 3"/>`;
+
+        // Scrubbing state
+        let isDragging = false;
+
+        async function requestWakeLock() {
+            try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (err) {}
+        }
+
+        function releaseWakeLock() {
+            if (wakeLock !== null) wakeLock.release().then(() => { wakeLock = null; });
+        }
+
+        // Soft, calming Web Audio Chimes
+        function playChime(type) {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                
+                if (type === 'start') {
+                    // Soft warm upward arpeggio
+                    const freqs = [523.25, 659.25, 783.99]; // C5, E5, G5
+                    freqs.forEach((freq, index) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + index * 0.08);
+                        
+                        gain.gain.setValueAtTime(0, now);
+                        gain.gain.linearRampToValueAtTime(0.12, now + index * 0.08 + 0.04);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.08 + 0.6);
+                        
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        
+                        osc.start(now + index * 0.08);
+                        osc.stop(now + index * 0.08 + 0.65);
+                    });
+                } else if (type === 'stop') {
+                    // Soft falling chime resolution
+                    const freqs = [783.99, 659.25, 523.25]; // G5, E5, C5
+                    freqs.forEach((freq, index) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + index * 0.08);
+                        
+                        gain.gain.setValueAtTime(0, now);
+                        gain.gain.linearRampToValueAtTime(0.12, now + index * 0.08 + 0.04);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.08 + 0.6);
+                        
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        
+                        osc.start(now + index * 0.08);
+                        osc.stop(now + index * 0.08 + 0.65);
+                    });
+                }
+            } catch (e) {
+                console.error("Chime failed", e);
+            }
+        }
+
+        function formatTime(ms) {
+            let totalSec = Math.floor(ms / 1000);
+            let hours = Math.floor(totalSec / 3600);
+            let mins = Math.floor((totalSec % 3600) / 60);
+            let secs = totalSec % 60;
+            return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function startTimer() {
+            startTime = Date.now() - elapsedTime;
+            timerInterval = setInterval(() => {
+                elapsedTime = Date.now() - startTime;
+                timeDisplay.innerText = formatTime(elapsedTime);
+            }, 1000);
+        }
+
+        function stopTimer() { clearInterval(timerInterval); }
+
+        // Start Recording Interaction
+        startBtn.addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: true, audio: true, preferCurrentTab: false
+                });
+
+                const audioTrack = stream.getAudioTracks()[0];
+                if (!audioTrack) {
+                    alert("Error: You did not check 'Share Audio'! Please try again.");
+                    stream.getTracks().forEach(t => t.stop()); return;
+                }
+
+                stream.getTracks().forEach(track => {
+                    track.onended = () => {
+                        if (mediaRecorder && mediaRecorder.state !== "inactive") stopBtn.click();
+                    };
+                });
+
+                await requestWakeLock();
+                
+                // Set UI state
+                idleState.style.display = 'none';
+                recordingBox.style.display = 'block';
+                postRecordBox.style.display = 'none';
+
+                statusText.innerText = "Listening";
+                statusDot.className = "status-dot active";
+                pauseIcon.innerHTML = controlPauseSvg;
+                
+                elapsedTime = 0; isSilent = false; silenceStartTimestamp = null;
+                recordedLevels = [];
+                lastSampleTime = Date.now();
+
+                startTimer();
+                playChime('start');
+                
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioContext.createMediaStreamSource(new MediaStream([audioTrack]));
+                analyser = audioContext.createAnalyser(); analyser.fftSize = 256;
+                source.connect(analyser); dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+                // Setup canvas high-DPI scaling
+                resizeCanvas();
+                prevHeights = new Array(Math.floor(canvas.width / 7)).fill(0);
+
+                const options = { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 32000 };
+                mediaRecorder = new MediaRecorder(new MediaStream([audioTrack]), options);
+                
+                mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+                mediaRecorder.onstop = () => {
+                    stopTimer(); releaseWakeLock(); cancelAnimationFrame(animationId);
+                    if(audioContext) audioContext.close();
+
+                    recordedDurationSeconds = elapsedTime / 1000;
+                    finalAudioBlob = new Blob(chunks, { type: 'audio/webm' });
+                    
+                    // Setup audio player
+                    audioPlayer.src = URL.createObjectURL(finalAudioBlob);
+                    
+                    // Trigger Chrome Hack to populate duration & enable seeking immediately
+                    audioPlayer.load();
+
+                    // Auto backup download
+                    downloadBlob();
+                    
+                    recordingBox.style.display = 'none';
+                    postRecordBox.style.display = 'block';
+                    
+                    chunks = []; elapsedTime = 0; timeDisplay.innerText = "00:00:00";
+                    playChime('stop');
+                };
+
+                mediaRecorder.start(5000); 
+                checkAudioLevel();
+
+            } catch (err) {
+                if(err.name !== "NotAllowedError") alert("Access Error: " + err.message);
+            }
+        });
+
+        // Chrome duration hack: Seek to the end of stream, then back to 0 on metadata load.
+        // This populates the player duration so it doesn't show Infinity:NaN.
+        audioPlayer.addEventListener('loadedmetadata', () => {
+            if (audioPlayer.duration === Infinity) {
+                audioPlayer.currentTime = 1e10; // Seek forward
+                audioPlayer.addEventListener('timeupdate', function getDuration() {
+                    audioPlayer.removeEventListener('timeupdate', getDuration);
+                    audioPlayer.currentTime = 0; // Seek back
+                    renderPlayerWaveform();
+                });
+            } else {
+                renderPlayerWaveform();
+            }
+        });
+
+        // Pause / Resume Interaction
+        pauseBtn.addEventListener('click', () => {
+            if (mediaRecorder.state === "recording") {
+                mediaRecorder.pause(); stopTimer();
+                pauseIcon.innerHTML = controlResumeSvg;
+                statusText.innerText = "Paused";
+                statusDot.className = "status-dot silent";
+            } else if (mediaRecorder.state === "paused") {
+                mediaRecorder.resume(); startTimer();
+                pauseIcon.innerHTML = controlPauseSvg;
+                statusText.innerText = isSilent ? "Silence" : "Listening";
+                statusDot.className = isSilent ? "status-dot silent" : "status-dot active";
+            }
+        });
+
+        // Handle window resizing for Canvases
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = canvas.clientWidth * dpr;
+            canvas.height = canvas.clientHeight * dpr;
+            ctx.scale(dpr, dpr);
+            renderPlayerWaveform();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Dynamic visualizer drawing and silence detection
+        function checkAudioLevel() {
+            if (mediaRecorder.state !== "recording" && mediaRecorder.state !== "paused") {
+                animationId = requestAnimationFrame(checkAudioLevel); return;
+            }
+
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0; for(let i=0; i<dataArray.length; i++) sum += dataArray[i];
+            let average = sum / dataArray.length;
+
+            // Sample levels for the player waveform
+            let curTime = Date.now();
+            if (mediaRecorder.state === "recording" && (curTime - lastSampleTime >= SAMPLE_INTERVAL)) {
+                recordedLevels.push(average);
+                lastSampleTime = curTime;
+            }
+
+            // Clear canvas cleanly
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+            ctx.clearRect(0, 0, width, height);
+
+            // Configure spectrum colors based on status (emerald or orange)
+            const isPausedMode = mediaRecorder.state === "paused";
+            const gradient = ctx.createLinearGradient(0, height, 0, 0);
+            
+            if (isPausedMode) {
+                gradient.addColorStop(0, 'rgba(249, 115, 22, 0.4)');
+                gradient.addColorStop(0.5, 'rgba(249, 115, 22, 0.8)');
+                gradient.addColorStop(1, '#ffedd5');
+                ctx.shadowColor = 'rgba(249, 115, 22, 0.4)';
+            } else {
+                gradient.addColorStop(0, 'rgba(16, 185, 129, 0.4)');
+                gradient.addColorStop(0.5, 'rgba(16, 185, 129, 0.8)');
+                gradient.addColorStop(1, '#a7f3d0');
+                ctx.shadowColor = 'rgba(16, 185, 129, 0.4)';
+            }
+
+            ctx.fillStyle = gradient;
+            ctx.shadowBlur = 8;
+
+            const barWidth = 3;
+            const barGap = 4;
+            const totalBars = Math.floor(width / (barWidth + barGap));
+            
+            // Adjust loop to centre the visualizer
+            const offset = (width - (totalBars * (barWidth + barGap))) / 2;
+
+            for (let i = 0; i < totalBars; i++) {
+                // Focus on frequencies where voice is prominent
+                let bin = Math.floor((i / totalBars) * (dataArray.length * 0.65));
+                let val = isPausedMode ? 0 : (dataArray[bin] || 0);
+
+                if (val > prevHeights[i]) {
+                    prevHeights[i] = val;
+                } else {
+                    prevHeights[i] = prevHeights[i] * 0.86 + val * 0.14; // Smooth slide down
+                }
+
+                let barHeight = (prevHeights[i] / 255) * height * 0.85;
+                barHeight = Math.max(3, barHeight); // Maintain tiny flat indicator line
+
+                let x = offset + i * (barWidth + barGap);
+                let y = (height - barHeight) / 2;
+
+                // Draw elegant thin rounded bar
+                ctx.beginPath();
+                ctx.roundRect(x, y, barWidth, barHeight, barWidth / 2);
+                ctx.fill();
+            }
+
+            // Silence management
+            if (mediaRecorder.state === "recording") {
+                if (average < SILENCE_THRESHOLD) {
+                    if (!isSilent) { isSilent = true; silenceStartTimestamp = Date.now(); }
+                    let silenceDurationSeconds = (Date.now() - silenceStartTimestamp) / 1000;
+                    
+                    if (silenceDurationSeconds > 4) { 
+                        statusText.innerText = "Silence";
+                        statusDot.className = "status-dot silent";
+                    }
+                    if (silenceDurationSeconds >= MAX_SILENCE_SECONDS) { stopBtn.click(); return; }
+                } else {
+                    if (isSilent) {
+                        isSilent = false; silenceStartTimestamp = null;
+                        statusText.innerText = "Listening";
+                        statusDot.className = "status-dot active";
+                    }
+                }
+            }
+
+            animationId = requestAnimationFrame(checkAudioLevel);
+        }
+
+        stopBtn.addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+        });
+
+        // Trigger manual audio download
+        function downloadBlob() {
+            if(!finalAudioBlob) return;
+            let fileName = classNameInput.value.trim();
+            if(fileName === "") fileName = "Class_Audio";
+            const url = URL.createObjectURL(finalAudioBlob);
+            const a = document.createElement('a'); a.href = url;
+            a.download = `${fileName}.webm`; // Kept exactly as user entered (No date/time)
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        }
+
+        downloadAgainBtn.addEventListener('click', downloadBlob);
+
+        // Upload to Telegram Action
+        sendTgBtn.addEventListener('click', async (e) => {
+            // Prevent if they clicked on the direct anchor link itself
+            if(e.target.closest('#tgLink')) return;
+
+            if(!finalAudioBlob) return;
+
+            sendTgBtn.style.pointerEvents = 'none';
+            sendTgBtn.style.opacity = '0.5';
+            tgLoader.style.display = 'flex';
+
+            let className = classNameInput.value.trim() || "Class Recording";
+            let caption = `🎙️ ${className}`;
+
+            const formData = new FormData();
+            formData.append('chat_id', CHAT_ID);
+            formData.append('document', finalAudioBlob, `${className}.webm`); // Kept exactly as user entered (No date/time)
+            formData.append('caption', caption);
+
+            try {
+                const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                if(result.ok) {
+                    alert('Success: Uploaded to Telegram!');
+                } else {
+                    alert('Telegram Upload Error: ' + result.description);
+                }
+            } catch (err) {
+                alert('Connection Error. Check your internet connection / proxy settings.');
+                console.error(err);
+            } finally {
+                sendTgBtn.style.pointerEvents = 'auto';
+                sendTgBtn.style.opacity = '1';
+                tgLoader.style.display = 'none';
+            }
+        });
+
+        // Prevent click events on anchor link inside telegram button from bubbling up to button click handler
+        tgLink.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+
+        // Reset to initial state without full page reload
+        newRecordBtn.addEventListener('click', () => {
+            // Stop player if playing
+            audioPlayer.pause();
+            audioPlayer.src = "";
+            playerPlayBtn.innerHTML = playIconSvg.outerHTML;
+            playerProgressKnob.style.left = '0%';
+            playerTime.innerText = "00:00 / 00:00";
+
+            // Clean properties
+            chunks = [];
+            finalAudioBlob = null;
+            elapsedTime = 0;
+            recordedDurationSeconds = 0;
+            timeDisplay.innerText = "00:00:00";
+            classNameInput.value = "";
+            recordedLevels = [];
+
+            // Toggle screens
+            postRecordBox.style.display = 'none';
+            recordingBox.style.display = 'none';
+            idleState.style.display = 'block';
+        });
+
+        // --- Custom SoundCloud-style Waveform Renderer ---
+        function renderPlayerWaveform(customPercent) {
+            if (!waveformCanvas) return;
+            const dpr = window.devicePixelRatio || 1;
+            const width = waveformCanvas.clientWidth;
+            const height = waveformCanvas.clientHeight;
+            
+            // Set dimensions with scale factor for crisp rendering on Retina screens
+            waveformCanvas.width = width * dpr;
+            waveformCanvas.height = height * dpr;
+            
+            const wCtx = waveformCanvas.getContext('2d');
+            wCtx.scale(dpr, dpr);
+            wCtx.clearRect(0, 0, width, height);
+
+            let data = [...recordedLevels];
+            // Defensive design: generate mock waveform if microphone was silent or empty
+            if (data.length === 0) {
+                data = Array.from({length: 80}, (_, i) => {
+                    let angle = (i / 80) * Math.PI * 4;
+                    return Math.abs(Math.sin(angle)) * 60 + Math.random() * 25 + 5;
+                });
+            }
+
+            const totalBars = 75;
+            const barWidth = 3;
+            const barGap = 2;
+            const totalWidth = totalBars * (barWidth + barGap) - barGap;
+            const startX = (width - totalWidth) / 2;
+
+            // Downsample waveform data to fit totalBars
+            const bucketSize = data.length / totalBars;
+            const barsData = [];
+            for (let i = 0; i < totalBars; i++) {
+                let startIdx = Math.floor(i * bucketSize);
+                let endIdx = Math.floor((i + 1) * bucketSize);
+                if (endIdx <= startIdx) endIdx = startIdx + 1;
+                
+                let maxVal = 0;
+                for (let j = startIdx; j < endIdx; j++) {
+                    if (data[j] > maxVal) maxVal = data[j];
+                }
+                barsData.push(maxVal);
+            }
+
+            // Normalize levels
+            const maxLevel = Math.max(...barsData, 5);
+            const duration = (audioPlayer.duration && audioPlayer.duration !== Infinity && !isNaN(audioPlayer.duration)) 
+                             ? audioPlayer.duration 
+                             : recordedDurationSeconds;
+            
+            const currentPlayPercent = (customPercent !== undefined) 
+                                       ? customPercent 
+                                       : (duration ? (audioPlayer.currentTime / duration) : 0);
+
+            // Draw bars
+            for (let i = 0; i < totalBars; i++) {
+                let normHeight = (barsData[i] / maxLevel) * height * 0.75;
+                normHeight = Math.max(3, normHeight); // Ensure minimum bar height
+
+                const x = startX + i * (barWidth + barGap);
+                const y = (height - normHeight) / 2;
+
+                const barPercent = i / totalBars;
+                if (barPercent <= currentPlayPercent) {
+                    wCtx.fillStyle = 'var(--primary-emerald)';
+                } else {
+                    wCtx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+                }
+
+                wCtx.beginPath();
+                wCtx.roundRect(x, y, barWidth, normHeight, barWidth / 2);
+                wCtx.fill();
+            }
+        }
+
+        // Custom Player Controls and Actions
+        playerPlayBtn.addEventListener('click', () => {
+            if (!audioPlayer.src) return;
+            if (audioPlayer.paused) {
+                audioPlayer.play();
+                playerPlayBtn.innerHTML = `<svg viewBox="0 0 24 24">${pauseSvg}</svg>`;
+            } else {
+                audioPlayer.pause();
+                playerPlayBtn.innerHTML = `<svg viewBox="0 0 24 24">${playSvg}</svg>`;
+            }
+        });
+
+        audioPlayer.addEventListener('timeupdate', () => {
+            if (isDragging) return; // Prevent playhead updates from conflicting during manual drag
+            const current = audioPlayer.currentTime;
+            const duration = (audioPlayer.duration && audioPlayer.duration !== Infinity && !isNaN(audioPlayer.duration)) 
+                             ? audioPlayer.duration 
+                             : recordedDurationSeconds;
+            
+            const pct = duration > 0 ? (current / duration) * 100 : 0;
+            playerProgressKnob.style.left = pct + '%';
+            playerTime.innerText = `${formatAudioSecs(current)} / ${formatAudioSecs(duration)}`;
+            
+            renderPlayerWaveform();
+        });
+
+        audioPlayer.addEventListener('ended', () => {
+            playerPlayBtn.innerHTML = `<svg viewBox="0 0 24 24">${playSvg}</svg>`;
+            playerProgressKnob.style.left = '0%';
+            renderPlayerWaveform();
+        });
+
+        // --- Premium Drag-to-Scrub (Seekbar Interaction) implementation ---
+        function getTimelinePct(e) {
+            const rect = playerTimeline.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            let pct = (clientX - rect.left) / rect.width;
+            return Math.max(0, Math.min(1, pct));
+        }
+
+        function handleDragStart(e) {
+            isDragging = true;
+            playerProgressKnob.style.transition = 'none'; // Disable transition delay during drag for instant responsiveness
+            handleDragMove(e);
+            
+            window.addEventListener('mousemove', handleDragMove);
+            window.addEventListener('touchmove', handleDragMove, { passive: false });
+            window.addEventListener('mouseup', handleDragEnd);
+            window.addEventListener('touchend', handleDragEnd);
+        }
+
+        function handleDragMove(e) {
+            if (!isDragging) return;
+            if (e.cancelable) e.preventDefault(); // Prevent touch scroll scrolling during scrubbing
+
+            const pct = getTimelinePct(e);
+            playerProgressKnob.style.left = (pct * 100) + '%';
+
+            const duration = (audioPlayer.duration && audioPlayer.duration !== Infinity && !isNaN(audioPlayer.duration)) 
+                             ? audioPlayer.duration 
+                             : recordedDurationSeconds;
+
+            playerTime.innerText = `${formatAudioSecs(pct * duration)} / ${formatAudioSecs(duration)}`;
+            
+            // Redraw waveform color split instantly
+            renderPlayerWaveform(pct);
+        }
+
+        function handleDragEnd(e) {
+            if (!isDragging) return;
+            const pct = getTimelinePct(e);
+
+            const duration = (audioPlayer.duration && audioPlayer.duration !== Infinity && !isNaN(audioPlayer.duration)) 
+                             ? audioPlayer.duration 
+                             : recordedDurationSeconds;
+
+            audioPlayer.currentTime = pct * duration;
+            isDragging = false;
+            
+            // Restore smooth gliding transition
+            playerProgressKnob.style.transition = 'left 0.1s linear';
+
+            window.removeEventListener('mousemove', handleDragMove);
+            window.removeEventListener('touchmove', handleDragMove);
+            window.removeEventListener('mouseup', handleDragEnd);
+            window.removeEventListener('touchend', handleDragEnd);
+        }
+
+        playerTimeline.addEventListener('mousedown', handleDragStart);
+        playerTimeline.addEventListener('touchstart', handleDragStart, { passive: false });
+
+        function formatAudioSecs(seconds) {
+            if (isNaN(seconds) || seconds === Infinity) return "00:00";
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = Math.floor(seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+    </script>
+</body>
+</html>
