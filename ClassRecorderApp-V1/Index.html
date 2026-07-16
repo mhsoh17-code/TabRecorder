@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Class Recorder</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%230d1a14'/><path d='M50 18a14 14 0 0 0-14 14v18a14 14 0 0 0 28 0V32a14 14 0 0 0-14-14z' fill='none' stroke='%2310b981' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/><path d='M26 52v2a24 24 0 0 0 48 0v-2' fill='none' stroke='%2310b981' stroke-width='7' stroke-linecap='round'/><line x1='50' y1='78' x2='50' y2='90' stroke='%2310b981' stroke-width='7' stroke-linecap='round'/><line x1='36' y1='90' x2='64' y2='90' stroke='%2310b981' stroke-width='7' stroke-linecap='round'/></svg>">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Vazirmatn:wght@400;700&display=swap');
 
@@ -710,6 +711,7 @@
         let audioContext;
         let analyser;
         let dataArray;
+        let timeDomainArray; // Separate time-domain array for accurate level sampling (RMS)
         let animationId;
         let chunks = [];
         let startTime;
@@ -728,7 +730,7 @@
         // Soundcloud waveform data collection
         let recordedLevels = [];
         let lastSampleTime = 0;
-        const SAMPLE_INTERVAL = 300; // sample level every 300ms
+        const SAMPLE_INTERVAL = 150; // sample level every 150ms for finer waveform resolution
 
         // UI states elements
         const idleState = document.getElementById('idleState');
@@ -895,7 +897,9 @@
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
                 const source = audioContext.createMediaStreamSource(new MediaStream([audioTrack]));
                 analyser = audioContext.createAnalyser(); analyser.fftSize = 256;
-                source.connect(analyser); dataArray = new Uint8Array(analyser.frequencyBinCount);
+                source.connect(analyser);
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                timeDomainArray = new Uint8Array(analyser.fftSize); // fftSize samples for RMS calculation
 
                 // Setup canvas high-DPI scaling
                 resizeCanvas();
@@ -987,10 +991,19 @@
             let sum = 0; for(let i=0; i<dataArray.length; i++) sum += dataArray[i];
             let average = sum / dataArray.length;
 
-            // Sample levels for the player waveform
+            // Sample ACCURATE levels using time-domain RMS (not frequency average)
+            // Time domain gives real amplitude deviation — crucial for correct waveform shape
             let curTime = Date.now();
             if (mediaRecorder.state === "recording" && (curTime - lastSampleTime >= SAMPLE_INTERVAL)) {
-                recordedLevels.push(average);
+                analyser.getByteTimeDomainData(timeDomainArray);
+                let rmsSum = 0;
+                for (let k = 0; k < timeDomainArray.length; k++) {
+                    let dev = timeDomainArray[k] - 128; // deviation from center (silence = 128)
+                    rmsSum += dev * dev;
+                }
+                // RMS: 0..128 range → scale ×2 to normalize to ~0–255
+                let rmsLevel = Math.sqrt(rmsSum / timeDomainArray.length) * 2;
+                recordedLevels.push(rmsLevel);
                 lastSampleTime = curTime;
             }
 

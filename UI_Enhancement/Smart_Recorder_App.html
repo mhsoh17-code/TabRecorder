@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Class Recorder</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%230d1a14'/><path d='M50 18a14 14 0 0 0-14 14v18a14 14 0 0 0 28 0V32a14 14 0 0 0-14-14z' fill='none' stroke='%2310b981' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/><path d='M26 52v2a24 24 0 0 0 48 0v-2' fill='none' stroke='%2310b981' stroke-width='7' stroke-linecap='round'/><line x1='50' y1='78' x2='50' y2='90' stroke='%2310b981' stroke-width='7' stroke-linecap='round'/><line x1='36' y1='90' x2='64' y2='90' stroke='%2310b981' stroke-width='7' stroke-linecap='round'/></svg>">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Vazirmatn:wght@400;700&display=swap');
 
@@ -592,22 +593,162 @@
             50% { opacity: 1; }
             100% { opacity: 0.6; }
         }
+
+        /* --- SETTINGS --- */
+        .settings-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.6);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+        .settings-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            transform: rotate(90deg);
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 30px;
+            width: 90%;
+            max-width: 360px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+            text-align: left;
+        }
+        .modal-overlay.show .modal-content { transform: translateY(0); }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        .modal-title { font-size: 18px; font-weight: 600; color: #fff; }
+        .close-modal-btn {
+            background: none; border: none;
+            color: rgba(255, 255, 255, 0.5); cursor: pointer;
+            padding: 5px; transition: color 0.2s ease;
+        }
+        .close-modal-btn:hover { color: #fff; }
+        .setting-group { margin-bottom: 20px; text-align: left; }
+        .setting-label {
+            display: block; font-size: 13px;
+            color: rgba(255, 255, 255, 0.7); margin-bottom: 8px;
+        }
+        .setting-select {
+            width: 100%; background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1); color: #fff;
+            padding: 12px 15px; border-radius: 12px;
+            font-family: inherit; font-size: 14px; outline: none;
+            cursor: pointer; transition: border-color 0.2s ease; appearance: none;
+        }
+        .setting-select:focus { border-color: var(--primary-emerald); }
+        .setting-select option { background: #18181b; color: #fff; }
+
+        /* --- LIVE MONITORING --- */
+        .live-preview {
+            width: 140px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: #000;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            display: none;
+            pointer-events: none;
+            flex-shrink: 0;
+        }
+        .visuals-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            width: 100%;
+        }
+        .monitoring-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .data-counter {
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+            background: rgba(255,255,255,0.05);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-family: monospace;
+        }
+        .quality-badge {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.7);
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
     </style>
 </head>
 <body>
 
     <div class="recorder-container" id="panel">
+        <button class="settings-btn" id="openSettingsBtn" title="Settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+        </button>
         <h1 class="app-title">Class Recorder</h1>
         
         <!-- IDLE STATE -->
         <div id="idleState">
-            <button class="liquid-glass-btn record-trigger" id="startBtn" title="Start Recording">
-                <svg viewBox="0 0 24 24">
-                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-                    <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
-                    <line x1="12" y1="19" x2="12" y2="22"/>
-                </svg>
-            </button>
+            <div style="display: flex; gap: 20px; justify-content: center;">
+                <button class="liquid-glass-btn record-trigger" id="startAudioBtn" title="Record Audio Only">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                        <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+                        <line x1="12" y1="19" x2="12" y2="22"/>
+                    </svg>
+                </button>
+                <button class="liquid-glass-btn record-trigger" id="startVideoBtn" title="Record Video & Audio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="6" width="16" height="12" rx="2"/>
+                        <path d="m22 8-4 4 4 4Z"/>
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <!-- RECORDING STATE -->
@@ -620,8 +761,16 @@
             <div class="timer-container">
                 <div class="timer-text" id="timeDisplay">00:00:00</div>
             </div>
+            
+            <div class="monitoring-row">
+                <span class="data-counter" id="dataCounter">0.00 MB</span>
+                <span class="quality-badge" id="badgeMode">Standard</span>
+            </div>
 
-            <canvas class="visualizer-canvas" id="visualizerCanvas"></canvas>
+            <div class="visuals-container">
+                <canvas class="visualizer-canvas" id="visualizerCanvas" style="flex:1; width:auto;"></canvas>
+                <video id="livePreview" class="live-preview" autoplay muted playsinline></video>
+            </div>
 
             <div class="controls-row">
                 <button class="liquid-glass-btn ctrl-btn pause" id="pauseBtn" title="Pause/Resume">
@@ -647,6 +796,8 @@
             </div>
             <h2 class="success-title">Recording Saved</h2>
 
+            <video id="videoPlayer" style="display: none; width: 100%; border-radius: 12px; margin-bottom: 20px; background: #000;" controls></video>
+
             <!-- Hidden original audio tag -->
             <audio id="audioPlayer" style="display: none;"></audio>
 
@@ -664,7 +815,7 @@
                 <div class="player-time" id="playerTime">00:00 / 00:00</div>
             </div>
             
-            <input type="text" id="classNameInput" class="class-name-input" placeholder="...عنوان جلسه">
+            <input type="text" id="classNameInput" class="class-name-input" placeholder="Title...">
             
             <div class="actions-container">
                 <button class="liquid-glass-btn btn-tg" id="sendTgBtn">
@@ -700,6 +851,45 @@
 
     </div>
 
+    <!-- SETTINGS MODAL -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Quality Settings</h3>
+                <button class="close-modal-btn" id="closeSettingsBtn">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="setting-group">
+                <label class="setting-label">Video Frame Rate</label>
+                <select class="setting-select" id="videoQualitySelect">
+                    <option value="5" selected>Slide Mode (5 FPS)</option>
+                    <option value="12">Low (12 FPS)</option>
+                    <option value="30">Standard (30 FPS)</option>
+                    <option value="60">High (60 FPS)</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label class="setting-label">Video Resolution</label>
+                <select class="setting-select" id="videoResSelect">
+                    <option value="original" selected>Original (Screen Size)</option>
+                    <option value="720">Max 720p (Good for AI)</option>
+                    <option value="480">Max 480p (Smallest)</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label class="setting-label">Audio Quality</label>
+                <select class="setting-select" id="audioQualitySelect">
+                    <option value="voice" selected>Voice Optimized (32 kbps)</option>
+                    <option value="hq">High Quality (128 kbps)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
     <script>
         // --- Telegram configurations ---
         const BOT_TOKEN = "8865595980:AAHiMjD-BuEjrnA6Jn4bfJwg7nypSyY8jKE";
@@ -710,8 +900,11 @@
         let audioContext;
         let analyser;
         let dataArray;
+        let timeDomainArray; // Separate time-domain array for accurate level sampling (RMS)
         let animationId;
         let chunks = [];
+        let totalBytesRecorded = 0;
+        let currentStream = null;
         let startTime;
         let timerInterval;
         let elapsedTime = 0;
@@ -728,15 +921,32 @@
         // Soundcloud waveform data collection
         let recordedLevels = [];
         let lastSampleTime = 0;
-        const SAMPLE_INTERVAL = 300; // sample level every 300ms
+        const SAMPLE_INTERVAL = 150; // sample level every 150ms for finer waveform resolution
 
         // UI states elements
         const idleState = document.getElementById('idleState');
         const recordingBox = document.getElementById('recordingBox');
         const postRecordBox = document.getElementById('postRecordBox');
+        const livePreview = document.getElementById('livePreview');
+        const dataCounter = document.getElementById('dataCounter');
+        const badgeMode = document.getElementById('badgeMode');
+
+        // Settings Elements
+        const openSettingsBtn = document.getElementById('openSettingsBtn');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const videoQualitySelect = document.getElementById('videoQualitySelect');
+        const videoResSelect = document.getElementById('videoResSelect');
+        const audioQualitySelect = document.getElementById('audioQualitySelect');
+
+        openSettingsBtn.addEventListener('click', () => settingsModal.classList.add('show'));
+        closeSettingsBtn.addEventListener('click', () => settingsModal.classList.remove('show'));
 
         // Buttons & Statuses
-        const startBtn = document.getElementById('startBtn');
+        const startAudioBtn = document.getElementById('startAudioBtn');
+        const startVideoBtn = document.getElementById('startVideoBtn');
+        const videoPlayer = document.getElementById('videoPlayer');
+        let isVideoMode = false;
         const stopBtn = document.getElementById('stopBtn');
         const pauseBtn = document.getElementById('pauseBtn');
         const pauseIcon = document.getElementById('pauseIcon');
@@ -856,16 +1066,61 @@
         function stopTimer() { clearInterval(timerInterval); }
 
         // Start Recording Interaction
-        startBtn.addEventListener('click', async () => {
+        async function startRecording(withVideo) {
+            isVideoMode = withVideo;
+            
+            openSettingsBtn.style.display = 'none';
+
+            // Read quality settings
+            let fps = parseInt(videoQualitySelect.value);
+            let videoBps = fps <= 12 ? 200000 : (fps === 30 ? 1000000 : 2500000);
+            let modeLabel = fps + ' FPS';
+            
+            let videoConstraints = { frameRate: fps };
+            if (videoResSelect.value === '720') {
+                videoConstraints.width = { max: 1280 };
+                videoConstraints.height = { max: 720 };
+                modeLabel += ' 720p';
+            } else if (videoResSelect.value === '480') {
+                videoConstraints.width = { max: 854 };
+                videoConstraints.height = { max: 480 };
+                modeLabel += ' 480p';
+            }
+            
+            let audioBps = audioQualitySelect.value === 'hq' ? 128000 : 32000;
+            let audioLabel = audioQualitySelect.value === 'hq' ? 'HQ Audio' : 'Voice Audio';
+
+            badgeMode.innerText = isVideoMode ? `${modeLabel} + ${audioLabel}` : audioLabel;
+
             try {
                 const stream = await navigator.mediaDevices.getDisplayMedia({
-                    video: true, audio: true, preferCurrentTab: false
+                    video: videoConstraints, 
+                    audio: true, 
+                    preferCurrentTab: false
                 });
+                
+                currentStream = stream;
 
                 const audioTrack = stream.getAudioTracks()[0];
                 if (!audioTrack) {
                     alert("Error: You did not check 'Share Audio'! Please try again.");
                     stream.getTracks().forEach(t => t.stop()); return;
+                }
+
+                // Disable video track processing if we only need audio
+                const videoTrack = stream.getVideoTracks()[0];
+                if (videoTrack && !isVideoMode) videoTrack.enabled = false;
+
+                // Reset data counter
+                totalBytesRecorded = 0;
+                dataCounter.innerText = "0.00 MB";
+
+                if (isVideoMode && videoTrack) {
+                    livePreview.srcObject = new MediaStream([videoTrack]);
+                    livePreview.style.display = 'block';
+                } else {
+                    livePreview.srcObject = null;
+                    livePreview.style.display = 'none';
                 }
 
                 stream.getTracks().forEach(track => {
@@ -895,29 +1150,51 @@
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
                 const source = audioContext.createMediaStreamSource(new MediaStream([audioTrack]));
                 analyser = audioContext.createAnalyser(); analyser.fftSize = 256;
-                source.connect(analyser); dataArray = new Uint8Array(analyser.frequencyBinCount);
+                source.connect(analyser);
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                timeDomainArray = new Uint8Array(analyser.fftSize); // fftSize samples for RMS calculation
 
                 // Setup canvas high-DPI scaling
                 resizeCanvas();
                 prevHeights = new Array(Math.floor(canvas.width / 7)).fill(0);
 
-                const options = { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 32000 };
-                mediaRecorder = new MediaRecorder(new MediaStream([audioTrack]), options);
+                const options = isVideoMode 
+                    ? { mimeType: 'video/webm', audioBitsPerSecond: audioBps, videoBitsPerSecond: videoBps } 
+                    : { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: audioBps };
+                const tracksToRecord = (isVideoMode && videoTrack) ? [audioTrack, videoTrack] : [audioTrack];
+                mediaRecorder = new MediaRecorder(new MediaStream(tracksToRecord), options);
                 
-                mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+                mediaRecorder.ondataavailable = e => { 
+                    if (e.data.size > 0) {
+                        chunks.push(e.data);
+                        totalBytesRecorded += e.data.size;
+                        dataCounter.innerText = (totalBytesRecorded / (1024 * 1024)).toFixed(2) + " MB";
+                    }
+                };
 
                 mediaRecorder.onstop = () => {
                     stopTimer(); releaseWakeLock(); cancelAnimationFrame(animationId);
                     if(audioContext) audioContext.close();
+                    
+                    livePreview.srcObject = null;
+                    livePreview.style.display = 'none';
 
                     recordedDurationSeconds = elapsedTime / 1000;
-                    finalAudioBlob = new Blob(chunks, { type: 'audio/webm' });
+                    finalAudioBlob = new Blob(chunks, { type: isVideoMode ? 'video/webm' : 'audio/webm' });
                     
-                    // Setup audio player
-                    audioPlayer.src = URL.createObjectURL(finalAudioBlob);
-                    
-                    // Trigger Chrome Hack to populate duration & enable seeking immediately
-                    audioPlayer.load();
+                    if (isVideoMode) {
+                        videoPlayer.src = URL.createObjectURL(finalAudioBlob);
+                        videoPlayer.style.display = 'block';
+                        document.querySelector('.custom-player').style.display = 'none';
+                    } else {
+                        videoPlayer.style.display = 'none';
+                        document.querySelector('.custom-player').style.display = 'block';
+                        // Setup audio player
+                        audioPlayer.src = URL.createObjectURL(finalAudioBlob);
+                        
+                        // Trigger Chrome Hack to populate duration & enable seeking immediately
+                        audioPlayer.load();
+                    }
 
                     // Auto backup download
                     downloadBlob();
@@ -935,7 +1212,10 @@
             } catch (err) {
                 if(err.name !== "NotAllowedError") alert("Access Error: " + err.message);
             }
-        });
+        } // End startRecording
+
+        startAudioBtn.addEventListener('click', () => startRecording(false));
+        startVideoBtn.addEventListener('click', () => startRecording(true));
 
         // Chrome duration hack: Seek to the end of stream, then back to 0 on metadata load.
         // This populates the player duration so it doesn't show Infinity:NaN.
@@ -979,18 +1259,27 @@
 
         // Dynamic visualizer drawing and silence detection
         function checkAudioLevel() {
-            if (mediaRecorder.state !== "recording" && mediaRecorder.state !== "paused") {
-                animationId = requestAnimationFrame(checkAudioLevel); return;
+            if (!mediaRecorder || (mediaRecorder.state !== "recording" && mediaRecorder.state !== "paused")) {
+                return; // FIX: stop the animation loop, do not queue another frame
             }
 
             analyser.getByteFrequencyData(dataArray);
             let sum = 0; for(let i=0; i<dataArray.length; i++) sum += dataArray[i];
             let average = sum / dataArray.length;
 
-            // Sample levels for the player waveform
+            // Sample ACCURATE levels using time-domain RMS (not frequency average)
+            // Time domain gives real amplitude deviation — crucial for correct waveform shape
             let curTime = Date.now();
             if (mediaRecorder.state === "recording" && (curTime - lastSampleTime >= SAMPLE_INTERVAL)) {
-                recordedLevels.push(average);
+                analyser.getByteTimeDomainData(timeDomainArray);
+                let rmsSum = 0;
+                for (let k = 0; k < timeDomainArray.length; k++) {
+                    let dev = timeDomainArray[k] - 128; // deviation from center (silence = 128)
+                    rmsSum += dev * dev;
+                }
+                // RMS: 0..128 range → scale ×2 to normalize to ~0–255
+                let rmsLevel = Math.sqrt(rmsSum / timeDomainArray.length) * 2;
+                recordedLevels.push(rmsLevel);
                 lastSampleTime = curTime;
             }
 
@@ -1072,14 +1361,20 @@
         }
 
         stopBtn.addEventListener('click', () => {
-            if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+            if (mediaRecorder && mediaRecorder.state !== "inactive") {
+                mediaRecorder.stop();
+            }
+            if (currentStream) {
+                currentStream.getTracks().forEach(t => t.stop());
+                currentStream = null;
+            }
         });
 
         // Trigger manual audio download
         function downloadBlob() {
             if(!finalAudioBlob) return;
             let fileName = classNameInput.value.trim();
-            if(fileName === "") fileName = "Class_Audio";
+            if(fileName === "") fileName = isVideoMode ? "Class_Video" : "Class_Audio";
             const url = URL.createObjectURL(finalAudioBlob);
             const a = document.createElement('a'); a.href = url;
             a.download = `${fileName}.webm`; // Kept exactly as user entered (No date/time)
@@ -1149,13 +1444,14 @@
             elapsedTime = 0;
             recordedDurationSeconds = 0;
             timeDisplay.innerText = "00:00:00";
-            classNameInput.value = "";
             recordedLevels = [];
 
             // Toggle screens
             postRecordBox.style.display = 'none';
             recordingBox.style.display = 'none';
             idleState.style.display = 'block';
+            openSettingsBtn.style.display = 'flex';
+            classNameInput.value = '';
         });
 
         // --- Custom SoundCloud-style Waveform Renderer ---
@@ -1326,6 +1622,14 @@
             const s = Math.floor(seconds % 60).toString().padStart(2, '0');
             return `${m}:${s}`;
         }
+
+        // Prevent accidental navigation while recording
+        window.addEventListener('beforeunload', function (e) {
+            if (mediaRecorder && (mediaRecorder.state === 'recording' || mediaRecorder.state === 'paused')) {
+                e.preventDefault();
+                e.returnValue = ''; // Trigger browser's confirm dialog
+            }
+        });
     </script>
 </body>
 </html>
