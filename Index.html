@@ -61,6 +61,7 @@
         }
 
         .recorder-container {
+            position: relative;
             background: var(--card-bg);
             backdrop-filter: blur(35px) saturate(180%);
             -webkit-backdrop-filter: blur(35px) saturate(180%);
@@ -246,11 +247,31 @@
                 inset 0 1px 0 rgba(255, 255, 255, 0.25);
             border-color: rgba(253, 186, 116, 0.5);
         }
-
         .ctrl-btn.pause svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
             stroke: var(--primary-orange);
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
 
+        .developer-contact {
+            position: absolute;
+            bottom: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.3);
+            text-decoration: none;
+            transition: color 0.3s;
+            width: max-content;
+        }
+
+        .developer-contact:hover {
+            color: rgba(255, 255, 255, 0.9);
+        }
         .ctrl-btn.pause:hover svg {
             stroke: #ffedd5;
             filter: drop-shadow(0 0 8px rgba(253, 186, 116, 0.6));
@@ -1160,6 +1181,7 @@
                 <span>New Record</span>
             </button>
 
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=Mhsoh@outlook.com" target="_blank" class="developer-contact">Mhsoh@outlook.com</a>
         </div>
 
     </div>
