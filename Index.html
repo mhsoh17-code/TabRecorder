@@ -413,7 +413,6 @@
             color: #ffffff;
             font-family: 'Vazirmatn', sans-serif;
             font-size: 15px;
-            margin-bottom: 25px;
             transition: all 0.3s ease;
             box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
         }
@@ -1138,25 +1137,8 @@
                 <div class="player-time" id="playerTime">00:00 / 00:00</div>
             </div>
 
-            <input type="text" id="classNameInput" class="class-name-input" placeholder="Title..." dir="auto">
-
-            <div style="margin-bottom: 15px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 12px 15px; display: flex; align-items: center; justify-content: space-between;">
-                <div>
-                    <div style="font-size: 13px; color: #fff; margin-bottom: 4px;">Telegram Chat ID</div>
-                    <div style="font-size: 11px; color: rgba(255,255,255,0.4);">For direct PV delivery</div>
-                </div>
-                <input type="text" id="tgChatIdInput" placeholder="ID..." style="width: 130px; padding: 8px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; font-family: monospace; font-size: 12px; outline: none; text-align: center;">
-            </div>
-
-            <div class="actions-container">
-                <button class="liquid-glass-btn btn-tg" id="sendTgBtn">
-                    <svg viewBox="0 0 24 24">
-                        <line x1="22" y1="2" x2="11" y2="13" />
-                        <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                    </svg>
-                    <span>Send to Telegram</span>
-                </button>
-
+            <div style="display: flex; gap: 10px; margin-bottom: 25px; align-items: center;">
+                <input type="text" id="classNameInput" class="class-name-input" placeholder="Title..." dir="auto">
                 <button class="liquid-glass-btn btn-dl-icon" id="downloadAgainBtn" title="Download Audio/Video">
                     <svg viewBox="0 0 24 24">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -1173,11 +1155,6 @@
                 <span>New Record</span>
             </button>
 
-            <!-- Loader Status Notification -->
-            <div class="loader-notification" id="tgLoader">
-                <div class="loader-icon"></div>
-                <span>Uploading file...</span>
-            </div>
         </div>
 
     </div>
@@ -1389,13 +1366,22 @@
             if (navigator.storage && navigator.storage.estimate) {
                 try {
                     const estimate = await navigator.storage.estimate();
-                    const usedMB = (estimate.usage / (1024 * 1024)).toFixed(1);
-                    const quotaMB = (estimate.quota / (1024 * 1024)).toFixed(0);
+                    
+                    const formatSize = (bytes) => {
+                        const mb = bytes / (1024 * 1024);
+                        if (mb >= 1000) {
+                            return (mb / 1024).toFixed(1) + ' GB';
+                        }
+                        return mb.toFixed(1) + ' MB';
+                    };
+
+                    const usedStr = formatSize(estimate.usage);
+                    const quotaStr = formatSize(estimate.quota);
                     let percent = (estimate.usage / estimate.quota) * 100;
                     if(percent > 100) percent = 100;
                     
-                    document.getElementById('storageUsedText').innerText = `Used: ${usedMB} MB`;
-                    document.getElementById('storageTotalText').innerText = `Max: ~${quotaMB} MB`;
+                    document.getElementById('storageUsedText').innerText = `Used: ${usedStr}`;
+                    document.getElementById('storageTotalText').innerText = `Max: ~${quotaStr}`;
                     document.getElementById('storageBarFill').style.width = `${percent}%`;
                 } catch(e) {
                     console.error("Storage estimation error", e);
@@ -1406,12 +1392,7 @@
         let lastSavedRecordId = null;
         // -----------------------
 
-        const tgChatIdInput = document.getElementById('tgChatIdInput');
-        const savedChatId = localStorage.getItem('userChatId');
-        if (savedChatId) tgChatIdInput.value = savedChatId;
-        tgChatIdInput.addEventListener('input', () => {
-            localStorage.setItem('userChatId', tgChatIdInput.value.trim());
-        });
+        // -----------------------
 
         const SILENCE_THRESHOLD = 2;
 
@@ -1435,6 +1416,7 @@
         const syncChannel = new BroadcastChannel('class_recorder_sync');
         const instanceId = Math.random().toString(36).substring(2, 9);
         let isRecordingNow = false;
+        let recordedTabTitle = "";
         const activeRecordings = new Set();
         
         function updateGlobalIndicator() {
@@ -1659,6 +1641,20 @@
 
                 currentStream = stream;
 
+                let track = stream.getVideoTracks()[0];
+                let settings = track?.getSettings() || {};
+                let surface = settings.displaySurface;
+
+                if (surface === 'monitor') {
+                    recordedTabTitle = "Screen Record";
+                } else if (surface === 'window') {
+                    recordedTabTitle = "Window Record";
+                } else if (surface === 'browser') {
+                    recordedTabTitle = "Tab Record";
+                } else {
+                    recordedTabTitle = "Class Recording";
+                }
+
                 const audioTrack = stream.getAudioTracks()[0];
                 if (!audioTrack) {
                     alert("Error: You did not check 'Share Audio'! Please try again.");
@@ -1790,15 +1786,27 @@
 
                     // Save to DB instead of Auto Backup download
                     getAllRecordings().then(recs => {
+                        let baseName = recordedTabTitle || "Class Recording";
                         let maxNum = 0;
+                        let exactMatchFound = false;
+                        
+                        let escapedBase = baseName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        let regex = new RegExp(`^${escapedBase} (\\d+)$`);
+                        
                         recs.forEach(r => {
-                            let match = r.name.match(/^Recording (\d+)$/);
-                            if (match) {
-                                let num = parseInt(match[1]);
-                                if (num > maxNum) maxNum = num;
+                            if (r.name === baseName) {
+                                exactMatchFound = true;
+                                if (maxNum === 0) maxNum = 1;
+                            } else {
+                                let match = r.name.match(regex);
+                                if (match) {
+                                    exactMatchFound = true;
+                                    let num = parseInt(match[1]);
+                                    if (num > maxNum) maxNum = num;
+                                }
                             }
                         });
-                        let defaultName = `Recording ${maxNum + 1}`;
+                        let defaultName = exactMatchFound ? `${baseName} ${maxNum + 1}` : baseName;
                         let className = classNameInput.value.trim() || defaultName;
                         classNameInput.value = className; // Update UI to show the default name if it was empty
                         
@@ -2010,56 +2018,6 @@
         }
 
         downloadAgainBtn.addEventListener('click', downloadBlob);
-
-        // Upload to Telegram Action
-        sendTgBtn.addEventListener('click', async (e) => {
-            // Prevent if they clicked on the direct anchor link itself
-            if (e.target.closest('#tgLink')) return;
-
-            if (!finalAudioBlob) return;
-
-            sendTgBtn.style.pointerEvents = 'none';
-            sendTgBtn.style.opacity = '0.5';
-            tgLoader.style.display = 'flex';
-
-            let className = classNameInput.value.trim() || "Class Recording";
-            let caption = `🎙️ ${className}`;
-
-            let targetChatId = tgChatIdInput.value.trim();
-            if (!targetChatId) {
-                alert("Please enter your Telegram Chat ID in the Settings (gear icon) to receive files!");
-                sendTgBtn.style.pointerEvents = 'auto';
-                sendTgBtn.style.opacity = '1';
-                tgLoader.style.display = 'none';
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('chat_id', targetChatId);
-            formData.append('document', finalAudioBlob, `${className}.webm`); // Kept exactly as user entered (No date/time)
-            formData.append('caption', caption);
-
-            try {
-                const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, {
-                    method: 'POST',
-                    body: formData
-                });
-
-                const result = await response.json();
-                if (result.ok) {
-                    alert('Success: Uploaded to Telegram!');
-                } else {
-                    alert('Telegram Upload Error: ' + result.description);
-                }
-            } catch (err) {
-                alert('Connection Error. Check your internet connection / proxy settings.');
-                console.error(err);
-            } finally {
-                sendTgBtn.style.pointerEvents = 'auto';
-                sendTgBtn.style.opacity = '1';
-                tgLoader.style.display = 'none';
-            }
-        });
 
         // Prevent click events on anchor link inside telegram button from bubbling up to button click handler
 
@@ -2301,7 +2259,10 @@
                 records.forEach(rec => {
                     const dateObj = new Date(rec.timestamp);
                     const dateStr = dateObj.toLocaleDateString() + ' ' + dateObj.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-                    const sizeMB = (rec.size / (1024*1024)).toFixed(1);
+                    
+                    const sizeMB = rec.size / (1024 * 1024);
+                    const sizeStr = sizeMB >= 1000 ? (sizeMB / 1024).toFixed(1) + ' GB' : sizeMB.toFixed(1) + ' MB';
+                    
                     const dur = Math.floor(rec.duration / 60) + ':' + (Math.floor(rec.duration % 60).toString().padStart(2, '0'));
                     
                     const item = document.createElement('div');
@@ -2310,16 +2271,20 @@
                     let configsStr = '';
                     if (rec.configs) {
                         let fpsStr = rec.configs.fps + 'FPS';
-                        let resStr = rec.configs.resolution === 'original' ? 'Screen size' : rec.configs.resolution + 'p';
+                        let resStr = rec.configs.resolution === 'original' ? 'Original size' : rec.configs.resolution + 'p';
                         let audioStr = rec.configs.audioBps === 128000 ? '128kbps' : '32kbps';
                         let cmpStr = 'Level volume: ' + (rec.configs.compressor ? 'On' : 'Off');
                         
                         if (rec.type.includes('video')) {
-                            configsStr = `<span style="opacity: 0.6; margin-left: 8px; margin-right: 8px;">|</span> <span style="opacity: 0.7;">${fpsStr} &nbsp;&nbsp;&nbsp; ${resStr} &nbsp;&nbsp;&nbsp; ${audioStr} &nbsp;&nbsp;&nbsp; ${cmpStr}</span>`;
+                            configsStr = `<div style="flex-basis: 100%; height: 2px;"></div> <span style="opacity: 0.5;">${fpsStr} &nbsp;&nbsp;&nbsp; ${resStr} &nbsp;&nbsp;&nbsp; ${audioStr} &nbsp;&nbsp;&nbsp; ${cmpStr}</span>`;
                         } else {
-                            configsStr = `<span style="opacity: 0.6; margin-left: 8px; margin-right: 8px;">|</span> <span style="opacity: 0.7;">${audioStr} &nbsp;&nbsp;&nbsp; ${cmpStr}</span>`;
+                            configsStr = `<div style="flex-basis: 100%; height: 2px;"></div> <span style="opacity: 0.5;">${audioStr} &nbsp;&nbsp;&nbsp; ${cmpStr}</span>`;
                         }
                     }
+
+                    let typeSpan = rec.type.includes('video') 
+                        ? '<span style="color: var(--primary-emerald);">Video</span>' 
+                        : '<span style="color: #eab308;">Audio</span>';
 
                     item.innerHTML = `
                         <div class="history-info">
@@ -2328,9 +2293,9 @@
                             </div>
                             <div class="history-meta">
                                 <span>${dateStr}</span>
-                                <span>${sizeMB} MB</span>
+                                <span>${sizeStr}</span>
                                 <span>${dur}</span>
-                                <span style="color: var(--primary-emerald);">${rec.type.includes('video') ? '🎥 Video' : '🎙️ Audio'}</span>
+                                ${typeSpan}
                                 ${configsStr}
                             </div>
                         </div>
