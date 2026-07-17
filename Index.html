@@ -43,6 +43,23 @@
             padding: 20px;
         }
 
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
         .recorder-container {
             background: var(--card-bg);
             backdrop-filter: blur(35px) saturate(180%);
@@ -326,8 +343,8 @@
         .player-play-btn {
             background: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.1);
-            width: 38px;
-            height: 38px;
+            width: 32px;
+            height: 32px;
             border-radius: 50%;
             display: flex;
             justify-content: center;
@@ -397,7 +414,6 @@
             font-family: 'Vazirmatn', sans-serif;
             font-size: 15px;
             margin-bottom: 25px;
-            text-align: right;
             transition: all 0.3s ease;
             box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
         }
@@ -643,6 +659,8 @@
         .switch input { opacity: 0; width: 0; height: 0; }
         .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.1); transition: .3s; border-radius: 34px; border: 1px solid rgba(255,255,255,0.1); }
         .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: #fff; transition: .3s; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.3); }
+        input:checked + .slider { background-color: var(--primary-emerald); border-color: var(--primary-emerald); }
+        input:checked + .slider:before { transform: translateX(18px); }
         /* --- BUTTON LOADING STATE --- */
         .loading {
             opacity: 0.5;
@@ -674,6 +692,142 @@
             background: rgba(255, 255, 255, 0.1);
             color: #fff;
             transform: rotate(90deg);
+        }
+
+        /* --- HISTORY --- */
+        .history-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.6);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .history-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            transform: scale(1.1);
+        }
+
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 15px;
+            padding-right: 5px;
+        }
+
+        .history-item {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.2s;
+        }
+
+        .history-item:hover {
+            background: rgba(255,255,255,0.06);
+            border-color: rgba(255,255,255,0.1);
+        }
+
+        .history-info {
+            flex-grow: 1;
+            margin-right: 15px;
+        }
+
+        .history-title {
+            font-size: 15px;
+            color: #fff;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .history-meta {
+            font-size: 11px;
+            color: rgba(255,255,255,0.4);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .history-actions button {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #fff;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .history-actions button:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .btn-trash {
+            color: #ef4444 !important;
+        }
+
+        .btn-trash.confirm {
+            background: #ef4444 !important;
+            color: #ffffff !important;
+            border-color: #ef4444 !important;
+            transform: scale(1.05);
+        }
+
+        .history-title-text {
+            display: inline-block;
+            font-size: 15px;
+            color: #fff;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .storage-bar-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 3px;
+            margin-top: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .storage-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-emerald), #3b82f6);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .storage-text {
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
         }
 
         .modal-overlay {
@@ -826,12 +980,60 @@
             font-size: 11px;
             letter-spacing: 0.5px;
         }
+        .global-status {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            z-index: 1000;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .global-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #3b82f6;
+            box-shadow: 0 0 8px #3b82f6;
+            animation: pulse-dot-blue 1.5s infinite;
+        }
+
+        @keyframes pulse-dot-blue {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(59, 130, 246, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
     </style>
 </head>
 
 <body>
 
+    <!-- Global Status Indicator for other tabs -->
+    <div id="globalRecordingStatus" class="global-status" style="display: none; opacity: 0;">
+        <div class="global-status-dot"></div>
+        <span id="globalStatusText">1 Recording in progress</span>
+    </div>
+
     <div class="recorder-container" id="panel">
+        <button class="history-btn" id="openHistoryBtn" title="Archive & History">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v5h5"></path>
+                <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
+                <path d="M12 7v5l4 2"></path>
+            </svg>
+        </button>
         <button class="settings-btn" id="openSettingsBtn" title="Settings">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
@@ -839,6 +1041,12 @@
                 <path
                     d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
                 </path>
+            </svg>
+        </button>
+        <button class="settings-btn" id="newTabBtn" title="Open New Recorder Tab" style="display: none;">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
         </button>
         <h1 class="app-title">Class Recorder</h1>
@@ -930,7 +1138,15 @@
                 <div class="player-time" id="playerTime">00:00 / 00:00</div>
             </div>
 
-            <input type="text" id="classNameInput" class="class-name-input" placeholder="Title...">
+            <input type="text" id="classNameInput" class="class-name-input" placeholder="Title..." dir="auto">
+
+            <div style="margin-bottom: 15px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 12px 15px; display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="font-size: 13px; color: #fff; margin-bottom: 4px;">Telegram Chat ID</div>
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.4);">For direct PV delivery</div>
+                </div>
+                <input type="text" id="tgChatIdInput" placeholder="ID..." style="width: 130px; padding: 8px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; font-family: monospace; font-size: 12px; outline: none; text-align: center;">
+            </div>
 
             <div class="actions-container">
                 <button class="liquid-glass-btn btn-tg" id="sendTgBtn">
@@ -938,8 +1154,7 @@
                         <line x1="22" y1="2" x2="11" y2="13" />
                         <polygon points="22 2 15 22 11 13 2 9 22 2" />
                     </svg>
-                    <span>Send to <a href="https://t.me/+ajXdqkCwe59iMzU0" target="_blank" class="tg-link"
-                            id="tgLink">Telegram Group</a></span>
+                    <span>Send to Telegram</span>
                 </button>
 
                 <button class="liquid-glass-btn btn-dl-icon" id="downloadAgainBtn" title="Download Audio/Video">
@@ -1014,12 +1229,43 @@
                 </label>
             </div>
         </div>
+        <div class="settings-modal-body" style="display: none;">
+            <!-- chat id moved -->
+        </div>
+    </div>
+
+    <!-- HISTORY MODAL -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal-content" style="max-width: 600px; width: 90%;">
+            <div class="modal-header">
+                <h2 class="modal-title">Recording Archive</h2>
+                <button class="close-modal-btn" id="closeHistoryBtn">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="settings-modal-body">
+                <div>
+                    <div class="storage-text">
+                        <span id="storageUsedText">Calculating storage...</span>
+                        <span id="storageTotalText"></span>
+                    </div>
+                    <div class="storage-bar-container">
+                        <div class="storage-bar-fill" id="storageBarFill"></div>
+                    </div>
+                </div>
+                <div class="history-list" id="historyList">
+                    <!-- Dynamic list items -->
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
         // --- Telegram configurations ---
         const BOT_TOKEN = "8865595980:AAHiMjD-BuEjrnA6Jn4bfJwg7nypSyY8jKE";
-        const CHAT_ID = "-1004307473223";
         // ---------------------------------
 
         let mediaRecorder;
@@ -1037,6 +1283,135 @@
         let recordedDurationSeconds = 0;
         let wakeLock = null;
         let finalAudioBlob = null;
+        let finalConfigs = {}; // Store configs for the recording
+
+        // --- IndexedDB Logic ---
+        const dbName = "ClassRecorderDB";
+        let db;
+
+        const request = indexedDB.open(dbName, 1);
+        request.onupgradeneeded = function(event) {
+            db = event.target.result;
+            if (!db.objectStoreNames.contains('recordings')) {
+                db.createObjectStore('recordings', { keyPath: 'id', autoIncrement: true });
+            }
+        };
+        request.onsuccess = function(event) {
+            db = event.target.result;
+            updateStorageInfo();
+        };
+        request.onerror = function(event) {
+            console.error("IndexedDB error:", event.target.error);
+        };
+
+        function saveToDB(blob, metadata) {
+            if (!db) return Promise.reject("DB not initialized");
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction(['recordings'], 'readwrite');
+                const store = transaction.objectStore('recordings');
+                const record = {
+                    ...metadata,
+                    blob: blob,
+                    timestamp: Date.now()
+                };
+                
+                const addReq = store.add(record);
+                addReq.onsuccess = (e) => resolve(e.target.result);
+                addReq.onerror = (e) => {
+                    if (e.target.error.name === 'QuotaExceededError') {
+                        deleteOldestRecord().then(() => saveToDB(blob, metadata).then(resolve).catch(reject)).catch(reject);
+                    } else {
+                        reject(e.target.error);
+                    }
+                };
+            });
+        }
+
+        function deleteOldestRecord() {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction(['recordings'], 'readwrite');
+                const store = transaction.objectStore('recordings');
+                const cursorReq = store.openCursor();
+                cursorReq.onsuccess = (e) => {
+                    const cursor = e.target.result;
+                    if (cursor) {
+                        store.delete(cursor.primaryKey).onsuccess = () => resolve();
+                    } else {
+                        reject("No records to delete");
+                    }
+                };
+                cursorReq.onerror = () => reject();
+            });
+        }
+
+        function getAllRecordings() {
+            return new Promise((resolve, reject) => {
+                if (!db) return resolve([]);
+                const transaction = db.transaction(['recordings'], 'readonly');
+                const store = transaction.objectStore('recordings');
+                const req = store.getAll();
+                req.onsuccess = () => {
+                    resolve(req.result.sort((a, b) => b.timestamp - a.timestamp));
+                };
+                req.onerror = () => reject();
+            });
+        }
+
+        function updateRecordName(id, newName) {
+            return new Promise((resolve, reject) => {
+                if (!db) return resolve();
+                const transaction = db.transaction(['recordings'], 'readwrite');
+                const store = transaction.objectStore('recordings');
+                const getReq = store.get(id);
+                getReq.onsuccess = () => {
+                    if (getReq.result) {
+                        const record = getReq.result;
+                        record.name = newName;
+                        store.put(record).onsuccess = () => resolve();
+                    } else resolve();
+                };
+            });
+        }
+
+        function deleteRecord(id) {
+            return new Promise((resolve, reject) => {
+                if (!db) return resolve();
+                const transaction = db.transaction(['recordings'], 'readwrite');
+                const store = transaction.objectStore('recordings');
+                store.delete(id).onsuccess = () => {
+                    updateStorageInfo();
+                    resolve();
+                };
+            });
+        }
+
+        async function updateStorageInfo() {
+            if (navigator.storage && navigator.storage.estimate) {
+                try {
+                    const estimate = await navigator.storage.estimate();
+                    const usedMB = (estimate.usage / (1024 * 1024)).toFixed(1);
+                    const quotaMB = (estimate.quota / (1024 * 1024)).toFixed(0);
+                    let percent = (estimate.usage / estimate.quota) * 100;
+                    if(percent > 100) percent = 100;
+                    
+                    document.getElementById('storageUsedText').innerText = `Used: ${usedMB} MB`;
+                    document.getElementById('storageTotalText').innerText = `Max: ~${quotaMB} MB`;
+                    document.getElementById('storageBarFill').style.width = `${percent}%`;
+                } catch(e) {
+                    console.error("Storage estimation error", e);
+                }
+            }
+        }
+        
+        let lastSavedRecordId = null;
+        // -----------------------
+
+        const tgChatIdInput = document.getElementById('tgChatIdInput');
+        const savedChatId = localStorage.getItem('userChatId');
+        if (savedChatId) tgChatIdInput.value = savedChatId;
+        tgChatIdInput.addEventListener('input', () => {
+            localStorage.setItem('userChatId', tgChatIdInput.value.trim());
+        });
 
         const SILENCE_THRESHOLD = 2;
 
@@ -1055,6 +1430,52 @@
         const livePreview = document.getElementById('livePreview');
         const dataCounter = document.getElementById('dataCounter');
         const badgeMode = document.getElementById('badgeMode');
+
+        // Cross-tab Synchronization Logic
+        const syncChannel = new BroadcastChannel('class_recorder_sync');
+        const instanceId = Math.random().toString(36).substring(2, 9);
+        let isRecordingNow = false;
+        const activeRecordings = new Set();
+        
+        function updateGlobalIndicator() {
+            const indicator = document.getElementById('globalRecordingStatus');
+            const text = document.getElementById('globalStatusText');
+            const count = activeRecordings.size;
+            if (count > 0) {
+                text.innerText = count === 1 ? '1 Recording in progress' : `${count} Recordings in progress`;
+                indicator.style.display = 'flex';
+                setTimeout(() => indicator.style.opacity = '1', 10);
+            } else {
+                indicator.style.opacity = '0';
+                setTimeout(() => { if (activeRecordings.size === 0) indicator.style.display = 'none'; }, 300);
+            }
+        }
+
+        syncChannel.onmessage = (e) => {
+            if (e.data.type === 'WHO_IS_RECORDING' && isRecordingNow) {
+                syncChannel.postMessage({ type: 'RECORDING_START', id: instanceId });
+            }
+            if (e.data.type === 'RECORDING_START') {
+                activeRecordings.add(e.data.id);
+                updateGlobalIndicator();
+            }
+            if (e.data.type === 'RECORDING_STOP') {
+                activeRecordings.delete(e.data.id);
+                updateGlobalIndicator();
+            }
+        };
+
+        syncChannel.postMessage({ type: 'WHO_IS_RECORDING' });
+
+        window.addEventListener('beforeunload', () => {
+            if (isRecordingNow) {
+                syncChannel.postMessage({ type: 'RECORDING_STOP', id: instanceId });
+            }
+        });
+
+        document.getElementById('newTabBtn').addEventListener('click', () => {
+            window.open(window.location.href, '_blank');
+        });
 
         // Settings Elements
         const openSettingsBtn = document.getElementById('openSettingsBtn');
@@ -1222,6 +1643,13 @@
             badgeMode.innerText = modeLabel;
             document.getElementById('badgeAudio').innerText = audioLabel;
 
+            finalConfigs = {
+                fps: fps,
+                resolution: videoResSelect.value,
+                audioBps: audioBps,
+                compressor: compressorToggle.checked
+            };
+
             try {
                 const stream = await navigator.mediaDevices.getDisplayMedia({
                     video: videoConstraints,
@@ -1262,7 +1690,14 @@
                 await requestWakeLock();
 
                 currentStream = stream;
+                isRecordingNow = true;
+                activeRecordings.add(instanceId);
+                updateGlobalIndicator();
+                syncChannel.postMessage({ type: 'RECORDING_START', id: instanceId });
+
+                document.getElementById('openHistoryBtn').style.display = 'none';
                 openSettingsBtn.style.display = 'none';
+                document.getElementById('newTabBtn').style.display = 'flex';
                 idleState.style.display = 'none';
                 recordingBox.style.display = 'block';
                 postRecordBox.style.display = 'none';
@@ -1327,6 +1762,12 @@
                     stopTimer(); releaseWakeLock(); cancelAnimationFrame(animationId);
                     if (audioContext) audioContext.close();
 
+                    isRecordingNow = false;
+                    activeRecordings.delete(instanceId);
+                    updateGlobalIndicator();
+                    syncChannel.postMessage({ type: 'RECORDING_STOP', id: instanceId });
+
+                    document.getElementById('newTabBtn').style.display = 'none';
                     livePreview.srcObject = null;
                     livePreview.style.display = 'none';
 
@@ -1347,9 +1788,33 @@
                         audioPlayer.load();
                     }
 
-                    // Auto backup download
-                    downloadBlob();
+                    // Save to DB instead of Auto Backup download
+                    getAllRecordings().then(recs => {
+                        let maxNum = 0;
+                        recs.forEach(r => {
+                            let match = r.name.match(/^Recording (\d+)$/);
+                            if (match) {
+                                let num = parseInt(match[1]);
+                                if (num > maxNum) maxNum = num;
+                            }
+                        });
+                        let defaultName = `Recording ${maxNum + 1}`;
+                        let className = classNameInput.value.trim() || defaultName;
+                        classNameInput.value = className; // Update UI to show the default name if it was empty
+                        
+                        saveToDB(finalAudioBlob, {
+                            name: className,
+                            size: finalAudioBlob.size,
+                            duration: recordedDurationSeconds,
+                            type: isVideoMode ? 'video/webm' : 'audio/webm',
+                            configs: finalConfigs
+                        }).then(id => {
+                            lastSavedRecordId = id;
+                            updateStorageInfo();
+                        }).catch(e => console.error("DB Save failed", e));
+                    });
 
+                    document.getElementById('openHistoryBtn').style.display = 'flex';
                     recordingBox.style.display = 'none';
                     postRecordBox.style.display = 'block';
 
@@ -1361,6 +1826,9 @@
                 checkAudioLevel();
 
             } catch (err) {
+                document.getElementById('openHistoryBtn').style.display = 'flex';
+                openSettingsBtn.style.display = 'flex';
+                document.getElementById('newTabBtn').style.display = 'none';
                 if (err.name !== "NotAllowedError") alert("Access Error: " + err.message);
             }
         } // End startRecording
@@ -1557,8 +2025,17 @@
             let className = classNameInput.value.trim() || "Class Recording";
             let caption = `🎙️ ${className}`;
 
+            let targetChatId = tgChatIdInput.value.trim();
+            if (!targetChatId) {
+                alert("Please enter your Telegram Chat ID in the Settings (gear icon) to receive files!");
+                sendTgBtn.style.pointerEvents = 'auto';
+                sendTgBtn.style.opacity = '1';
+                tgLoader.style.display = 'none';
+                return;
+            }
+
             const formData = new FormData();
-            formData.append('chat_id', CHAT_ID);
+            formData.append('chat_id', targetChatId);
             formData.append('document', finalAudioBlob, `${className}.webm`); // Kept exactly as user entered (No date/time)
             formData.append('caption', caption);
 
@@ -1585,9 +2062,7 @@
         });
 
         // Prevent click events on anchor link inside telegram button from bubbling up to button click handler
-        tgLink.addEventListener('click', (e) => {
-            e.stopPropagation();
-        });
+
 
         // Reset to initial state without full page reload
         newRecordBtn.addEventListener('click', () => {
@@ -1597,6 +2072,8 @@
             playerPlayBtn.innerHTML = playIconSvg.outerHTML;
             playerProgressKnob.style.left = '0%';
             playerTime.innerText = "00:00 / 00:00";
+
+            document.getElementById('openHistoryBtn').style.display = 'flex';
 
             // Clean properties
             chunks = [];
@@ -1791,6 +2268,157 @@
                 e.returnValue = ''; // Trigger browser's confirm dialog
             }
         });
+        // Add event listener for classNameInput to update the last DB record if it is renamed
+        classNameInput.addEventListener('input', () => {
+            if (lastSavedRecordId) {
+                updateRecordName(lastSavedRecordId, classNameInput.value.trim() || "Class Recording");
+            }
+        });
+
+        // --- History Modal Logic ---
+        const historyModal = document.getElementById('historyModal');
+        const closeHistoryBtn = document.getElementById('closeHistoryBtn');
+        const historyList = document.getElementById('historyList');
+
+        document.getElementById('openHistoryBtn').addEventListener('click', () => {
+            historyModal.classList.add('show');
+            renderHistoryList();
+        });
+
+        closeHistoryBtn.addEventListener('click', () => {
+            historyModal.classList.remove('show');
+        });
+
+        async function renderHistoryList() {
+            historyList.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 20px;">Loading...</div>';
+            try {
+                const records = await getAllRecordings();
+                if (records.length === 0) {
+                    historyList.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 20px;">No recordings yet.</div>';
+                    return;
+                }
+                historyList.innerHTML = '';
+                records.forEach(rec => {
+                    const dateObj = new Date(rec.timestamp);
+                    const dateStr = dateObj.toLocaleDateString() + ' ' + dateObj.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+                    const sizeMB = (rec.size / (1024*1024)).toFixed(1);
+                    const dur = Math.floor(rec.duration / 60) + ':' + (Math.floor(rec.duration % 60).toString().padStart(2, '0'));
+                    
+                    const item = document.createElement('div');
+                    item.className = 'history-item';
+                    
+                    let configsStr = '';
+                    if (rec.configs) {
+                        let fpsStr = rec.configs.fps + 'FPS';
+                        let resStr = rec.configs.resolution === 'original' ? 'Screen size' : rec.configs.resolution + 'p';
+                        let audioStr = rec.configs.audioBps === 128000 ? '128kbps' : '32kbps';
+                        let cmpStr = 'Level volume: ' + (rec.configs.compressor ? 'On' : 'Off');
+                        
+                        if (rec.type.includes('video')) {
+                            configsStr = `<span style="opacity: 0.6; margin-left: 8px; margin-right: 8px;">|</span> <span style="opacity: 0.7;">${fpsStr} &nbsp;&nbsp;&nbsp; ${resStr} &nbsp;&nbsp;&nbsp; ${audioStr} &nbsp;&nbsp;&nbsp; ${cmpStr}</span>`;
+                        } else {
+                            configsStr = `<span style="opacity: 0.6; margin-left: 8px; margin-right: 8px;">|</span> <span style="opacity: 0.7;">${audioStr} &nbsp;&nbsp;&nbsp; ${cmpStr}</span>`;
+                        }
+                    }
+
+                    item.innerHTML = `
+                        <div class="history-info">
+                            <div class="history-title" dir="auto">
+                                <span class="history-title-text" dir="auto">${rec.name.replace(/</g, '&lt;')}</span>
+                            </div>
+                            <div class="history-meta">
+                                <span>${dateStr}</span>
+                                <span>${sizeMB} MB</span>
+                                <span>${dur}</span>
+                                <span style="color: var(--primary-emerald);">${rec.type.includes('video') ? '🎥 Video' : '🎙️ Audio'}</span>
+                                ${configsStr}
+                            </div>
+                        </div>
+                        <div class="history-actions">
+                            <button class="btn-open liquid-glass-btn" data-id="${rec.id}" style="width: auto; padding: 0 15px; font-size: 13px; font-weight: 500; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">Open</button>
+                            <button class="btn-del btn-trash" data-id="${rec.id}" title="Delete" style="width: 38px; position: relative;">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                    historyList.appendChild(item);
+                });
+
+                // Attach listeners
+                document.querySelectorAll('.btn-open').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        const id = Number(e.currentTarget.getAttribute('data-id'));
+                        const recs = await getAllRecordings();
+                        const r = recs.find(x => x.id === id);
+                        if(r && r.blob) {
+                            historyModal.classList.remove('show');
+                            // Load to player
+                            finalAudioBlob = r.blob;
+                            lastSavedRecordId = r.id; // Allow renaming in the main input too
+                            classNameInput.value = r.name;
+                            
+                            // Check if it's video or audio
+                            if(r.type.includes('video')) {
+                                videoPlayer.src = URL.createObjectURL(finalAudioBlob);
+                                videoPlayer.style.display = 'block';
+                                document.querySelector('.custom-player').style.display = 'none';
+                                isVideoMode = true;
+                            } else {
+                                videoPlayer.style.display = 'none';
+                                document.querySelector('.custom-player').style.display = 'block';
+                                audioPlayer.src = URL.createObjectURL(finalAudioBlob);
+                                audioPlayer.load();
+                                isVideoMode = false;
+                            }
+                            
+                            recordingBox.style.display = 'none';
+                            idleState.style.display = 'none';
+                            openSettingsBtn.style.display = 'none';
+                            postRecordBox.style.display = 'block';
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.btn-del').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        const currentBtn = e.currentTarget;
+                        if(currentBtn.classList.contains('confirm')) {
+                            const id = Number(currentBtn.getAttribute('data-id'));
+                            await deleteRecord(id);
+                            renderHistoryList();
+                        } else {
+                            // First click: show confirm state
+                            currentBtn.classList.add('confirm');
+                            currentBtn.innerHTML = `
+                                <div style="display:flex; align-items:center; justify-content:center; gap: 2px;">
+                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    </svg>
+                                    <span style="font-weight:bold; font-size: 13px; margin-top: -2px;">?</span>
+                                </div>
+                            `;
+                            // Revert after 3 seconds if not clicked
+                            setTimeout(() => {
+                                if(currentBtn.classList.contains('confirm')) {
+                                    currentBtn.classList.remove('confirm');
+                                    currentBtn.innerHTML = `
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                        </svg>
+                                    `;
+                                }
+                            }, 3000);
+                        }
+                    });
+                });
+            } catch(e) {
+                console.error(e);
+                historyList.innerHTML = '<div style="text-align: center; color: #ef4444; padding: 20px;">Error loading database.</div>';
+            }
+        }
+        
     </script>
 </body>
 </html>
