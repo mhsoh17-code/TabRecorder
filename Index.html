@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Class Recorder</title>
+    <title>TabRecorder</title>
     <link rel="icon" type="image/svg+xml"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%230d1a14'/><path d='M50 18a14 14 0 0 0-14 14v18a14 14 0 0 0 28 0V32a14 14 0 0 0-14-14z' fill='none' stroke='%2310b981' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/><path d='M26 52v2a24 24 0 0 0 48 0v-2' fill='none' stroke='%2310b981' stroke-width='7' stroke-linecap='round'/><line x1='50' y1='78' x2='50' y2='90' stroke='%2310b981' stroke-width='7' stroke-linecap='round'/><line x1='36' y1='90' x2='64' y2='90' stroke='%2310b981' stroke-width='7' stroke-linecap='round'/></svg>">
     <style>
@@ -1048,7 +1048,7 @@
                 <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
         </button>
-        <h1 class="app-title">Class Recorder</h1>
+        <h1 class="app-title">TabRecorder</h1>
 
         <!-- IDLE STATE -->
         <div id="idleState">
@@ -1068,13 +1068,14 @@
                     </svg>
                 </button>
             </div>
+            
         </div>
 
         <!-- RECORDING STATE -->
         <div class="recording-box" id="recordingBox">
             <div class="status-badge">
                 <div class="status-dot active" id="statusDot"></div>
-                <span id="statusText">Listening</span>
+                <span id="statusText">Recording</span>
             </div>
 
             <div class="timer-container">
@@ -1087,8 +1088,12 @@
                 <span class="quality-badge audio-badge" id="badgeAudio" style="background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.2); color: #93c5fd;">Voice Optimized</span>
             </div>
 
+            <div id="systemAudioWarning" style="display: none; margin-top: 15px; text-align: center; font-size: 11px; color: #f59e0b; font-family: 'Inter', sans-serif;">
+                Due to limitations, audio is captured from the entire system.
+            </div>
+
             <div class="visuals-container">
-                <canvas class="visualizer-canvas" id="visualizerCanvas" style="flex:1; width:auto;"></canvas>
+                <canvas class="visualizer-canvas" id="visualizerCanvas" style="flex:1; width:100%; min-width:0;"></canvas>
                 <video id="livePreview" class="live-preview" autoplay muted playsinline></video>
             </div>
 
@@ -1183,8 +1188,8 @@
             <div class="setting-group">
                 <label class="setting-label">Video Resolution</label>
                 <select class="setting-select" id="videoResSelect">
-                    <option value="original" selected>Original (Screen Size)</option>
-                    <option value="720">Max 720p (Good for AI)</option>
+                    <option value="original">Original (Screen Size)</option>
+                    <option value="720" selected>Max 720p (Good for AI)</option>
                     <option value="480">Max 480p (Smallest)</option>
                 </select>
             </div>
@@ -1201,7 +1206,7 @@
                     <span style="font-size: 11px; color: rgba(255,255,255,0.4);">Enhance mic quality & level volume</span>
                 </div>
                 <label class="switch">
-                    <input type="checkbox" id="compressorToggle">
+                    <input type="checkbox" id="compressorToggle" checked>
                     <span class="slider"></span>
                 </label>
             </div>
@@ -1470,6 +1475,38 @@
         openSettingsBtn.addEventListener('click', () => settingsModal.classList.add('show'));
         closeSettingsBtn.addEventListener('click', () => settingsModal.classList.remove('show'));
 
+        const compressorToggle = document.getElementById('compressorToggle');
+
+        // Settings persistence
+        function loadSettings() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('tabRecorderSettings'));
+                if (saved) {
+                    if (saved.videoQuality) videoQualitySelect.value = saved.videoQuality;
+                    if (saved.videoRes) videoResSelect.value = saved.videoRes;
+                    if (saved.audioQuality) audioQualitySelect.value = saved.audioQuality;
+                    if (saved.compressor !== undefined) compressorToggle.checked = saved.compressor;
+                }
+            } catch (e) { console.error("Error loading settings", e); }
+        }
+
+        function saveSettings() {
+            const settings = {
+                videoQuality: videoQualitySelect.value,
+                videoRes: videoResSelect.value,
+                audioQuality: audioQualitySelect.value,
+                compressor: compressorToggle.checked
+            };
+            localStorage.setItem('tabRecorderSettings', JSON.stringify(settings));
+        }
+
+        videoQualitySelect.addEventListener('change', saveSettings);
+        videoResSelect.addEventListener('change', saveSettings);
+        audioQualitySelect.addEventListener('change', saveSettings);
+        compressorToggle.addEventListener('change', saveSettings);
+
+        loadSettings();
+
         // Buttons & Statuses
         const startAudioBtn = document.getElementById('startAudioBtn');
         const startVideoBtn = document.getElementById('startVideoBtn');
@@ -1656,7 +1693,7 @@
                 }
 
                 const audioTrack = stream.getAudioTracks()[0];
-                if (!audioTrack) {
+                if (!audioTrack && !isVideoMode) {
                     alert("Error: You did not check 'Share Audio'! Please try again.");
                     stream.getTracks().forEach(t => t.stop()); return;
                 }
@@ -1668,6 +1705,13 @@
                 // Reset data counter
                 totalBytesRecorded = 0;
                 dataCounter.innerText = "0.00 MB";
+
+                const systemAudioWarning = document.getElementById('systemAudioWarning');
+                if (surface === 'window' && audioTrack) {
+                    systemAudioWarning.style.display = 'block';
+                } else {
+                    systemAudioWarning.style.display = 'none';
+                }
 
                 if (isVideoMode && videoTrack) {
                     livePreview.srcObject = new MediaStream([videoTrack]);
@@ -1698,7 +1742,7 @@
                 recordingBox.style.display = 'block';
                 postRecordBox.style.display = 'none';
 
-                statusText.innerText = "Listening";
+                statusText.innerText = isVideoMode ? "Recording" : "Listening";
                 statusDot.className = "status-dot active";
                 pauseIcon.innerHTML = controlPauseSvg;
 
@@ -1708,42 +1752,52 @@
                 startTimer();
                 playChime('start');
 
-                audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                const source = audioContext.createMediaStreamSource(new MediaStream([audioTrack]));
-                
-                let processedAudioTrack = audioTrack;
-
-                // Apply Studio Compressor if enabled
-                if (document.getElementById('compressorToggle').checked) {
-                    const compressor = audioContext.createDynamicsCompressor();
-                    compressor.threshold.setValueAtTime(-24, audioContext.currentTime);
-                    compressor.knee.setValueAtTime(30, audioContext.currentTime);
-                    compressor.ratio.setValueAtTime(12, audioContext.currentTime);
-                    compressor.attack.setValueAtTime(0.003, audioContext.currentTime);
-                    compressor.release.setValueAtTime(0.25, audioContext.currentTime);
-                    
-                    const dest = audioContext.createMediaStreamDestination();
-                    source.connect(compressor);
-                    compressor.connect(dest);
-                    
-                    processedAudioTrack = dest.stream.getAudioTracks()[0];
-                }
-
-                analyser = audioContext.createAnalyser(); analyser.fftSize = 256;
-                source.connect(analyser); // Analyser connects to original source for visualizer
-                
-                // Keep timeDomain array distinct for accurate raw volume sampling
-                timeDomainArray = new Uint8Array(analyser.frequencyBinCount);
-                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                let processedAudioTrack = null;
 
                 const canvas = document.getElementById('visualizerCanvas');
                 resizeCanvas();
                 prevHeights = new Array(Math.floor(canvas.width / 7)).fill(0);
 
+                if (audioTrack) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const source = audioContext.createMediaStreamSource(new MediaStream([audioTrack]));
+                    
+                    processedAudioTrack = audioTrack;
+
+                    // Apply Studio Compressor if enabled
+                    if (document.getElementById('compressorToggle').checked) {
+                        const compressor = audioContext.createDynamicsCompressor();
+                        compressor.threshold.setValueAtTime(-24, audioContext.currentTime);
+                        compressor.knee.setValueAtTime(30, audioContext.currentTime);
+                        compressor.ratio.setValueAtTime(12, audioContext.currentTime);
+                        compressor.attack.setValueAtTime(0.003, audioContext.currentTime);
+                        compressor.release.setValueAtTime(0.25, audioContext.currentTime);
+                        
+                        const dest = audioContext.createMediaStreamDestination();
+                        source.connect(compressor);
+                        compressor.connect(dest);
+                        
+                        processedAudioTrack = dest.stream.getAudioTracks()[0];
+                    }
+
+                    analyser = audioContext.createAnalyser(); analyser.fftSize = 256;
+                    source.connect(analyser); // Analyser connects to original source for visualizer
+                    
+                    // Keep timeDomain array distinct for accurate raw volume sampling
+                    timeDomainArray = new Uint8Array(analyser.frequencyBinCount);
+                    dataArray = new Uint8Array(analyser.frequencyBinCount);
+                } else {
+                    analyser = null;
+                }
+
                 const options = isVideoMode
                     ? { mimeType: 'video/webm', audioBitsPerSecond: audioBps, videoBitsPerSecond: videoBps }
                     : { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: audioBps };
-                const tracksToRecord = (isVideoMode && videoTrack) ? [processedAudioTrack, videoTrack] : [processedAudioTrack];
+                
+                let tracksToRecord = [];
+                if (processedAudioTrack) tracksToRecord.push(processedAudioTrack);
+                if (isVideoMode && videoTrack) tracksToRecord.push(videoTrack);
+
                 mediaRecorder = new MediaRecorder(new MediaStream(tracksToRecord), options);
 
                 mediaRecorder.ondataavailable = e => {
@@ -1874,7 +1928,7 @@
             } else if (mediaRecorder.state === "paused") {
                 mediaRecorder.resume(); startTimer();
                 pauseIcon.innerHTML = controlPauseSvg;
-                statusText.innerText = isSilent ? "Silence" : "Listening";
+                statusText.innerText = isSilent ? "Silence" : (isVideoMode ? "Recording" : "Listening");
                 statusDot.className = isSilent ? "status-dot silent" : "status-dot active";
             }
         });
@@ -1893,6 +1947,17 @@
         function checkAudioLevel() {
             if (!mediaRecorder || (mediaRecorder.state !== "recording" && mediaRecorder.state !== "paused")) {
                 return; // FIX: stop the animation loop, do not queue another frame
+            }
+
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+            
+            if (!analyser) {
+                ctx.clearRect(0, 0, width, height);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                ctx.fillRect(0, height / 2 - 1, width, 2);
+                animationId = requestAnimationFrame(checkAudioLevel);
+                return;
             }
 
             analyser.getByteFrequencyData(dataArray);
@@ -1915,9 +1980,6 @@
                 lastSampleTime = curTime;
             }
 
-            // Clear canvas cleanly
-            const width = canvas.width / (window.devicePixelRatio || 1);
-            const height = canvas.height / (window.devicePixelRatio || 1);
             ctx.clearRect(0, 0, width, height);
 
             // Configure spectrum colors based on status (emerald or orange)
@@ -1985,7 +2047,7 @@
                     }
                 } else {
                     isSilent = false;
-                    statusText.innerText = "Listening";
+                    statusText.innerText = isVideoMode ? "Recording" : "Listening";
                     statusText.style.color = "var(--text-secondary)";
                     statusDot.className = "status-dot active";
                     silenceStartTimestamp = null;
