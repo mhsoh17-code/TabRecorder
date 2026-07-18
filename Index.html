@@ -1315,9 +1315,11 @@
                 const store = transaction.objectStore('recordings');
                 const record = {
                     ...metadata,
-                    blob: blob,
                     timestamp: Date.now()
                 };
+                if (blob) {
+                    record.blob = blob;
+                }
                 
                 const addReq = store.add(record);
                 addReq.onsuccess = (e) => resolve(e.target.result);
@@ -1339,6 +1341,12 @@
                 cursorReq.onsuccess = (e) => {
                     const cursor = e.target.result;
                     if (cursor) {
+                        const record = cursor.value;
+                        if (record && record.opfsName) {
+                            navigator.storage.getDirectory()
+                                .then(root => root.removeEntry(record.opfsName))
+                                .catch(err => console.error("Failed to delete OPFS entry", err));
+                        }
                         store.delete(cursor.primaryKey).onsuccess = () => resolve();
                     } else {
                         reject("No records to delete");
@@ -1380,11 +1388,26 @@
         function deleteRecord(id) {
             return new Promise((resolve, reject) => {
                 if (!db) return resolve();
-                const transaction = db.transaction(['recordings'], 'readwrite');
-                const store = transaction.objectStore('recordings');
-                store.delete(id).onsuccess = () => {
-                    updateStorageInfo();
-                    resolve();
+                
+                // First get the record to delete from OPFS if needed
+                const txRead = db.transaction(['recordings'], 'readonly');
+                const storeRead = txRead.objectStore('recordings');
+                const getReq = storeRead.get(id);
+                getReq.onsuccess = () => {
+                    const record = getReq.result;
+                    if (record && record.opfsName) {
+                        navigator.storage.getDirectory()
+                            .then(root => root.removeEntry(record.opfsName))
+                            .catch(err => console.error("Failed to delete OPFS entry", err));
+                    }
+                    
+                    // Now delete from DB
+                    const transaction = db.transaction(['recordings'], 'readwrite');
+                    const store = transaction.objectStore('recordings');
+                    store.delete(id).onsuccess = () => {
+                        updateStorageInfo();
+                        resolve();
+                    };
                 };
             });
         }
@@ -1820,17 +1843,38 @@
                 if (processedAudioTrack) tracksToRecord.push(processedAudioTrack);
                 if (isVideoMode && videoTrack) tracksToRecord.push(videoTrack);
 
+                const opfsRoot = await navigator.storage.getDirectory();
+                const tempFileName = `record_${Date.now()}_${Math.floor(Math.random()*1000)}.webm`;
+                const fileHandle = await opfsRoot.getFileHandle(tempFileName, { create: true });
+                const writableStream = await fileHandle.createWritable();
+                let writePromise = Promise.resolve();
+
                 mediaRecorder = new MediaRecorder(new MediaStream(tracksToRecord), options);
 
                 mediaRecorder.ondataavailable = e => {
                     if (e.data.size > 0) {
-                        chunks.push(e.data);
-                        totalBytesRecorded += e.data.size;
-                        dataCounter.innerText = (totalBytesRecorded / (1024 * 1024)).toFixed(2) + " MB";
+                        writePromise = writePromise.then(async () => {
+                            try {
+                                await writableStream.write(e.data);
+                                totalBytesRecorded += e.data.size;
+                                dataCounter.innerText = (totalBytesRecorded / (1024 * 1024)).toFixed(2) + " MB";
+                                console.log(`[OPFS] Wrote chunk. Total: ${(totalBytesRecorded / (1024 * 1024)).toFixed(2)} MB`);
+                            } catch (err) {
+                                console.error("[OPFS] Write error:", err);
+                            }
+                        });
                     }
                 };
 
-                mediaRecorder.onstop = () => {
+                mediaRecorder.onstop = async () => {
+                    await writePromise; // Wait for pending writes
+                    try {
+                        await writableStream.close();
+                        console.log("[OPFS] Stream closed successfully.");
+                    } catch(err) {
+                        console.error("[OPFS] Stream close error:", err);
+                    }
+
                     stopTimer(); releaseWakeLock(); cancelAnimationFrame(animationId);
                     if (audioContext) audioContext.close();
 
@@ -1844,7 +1888,13 @@
                     livePreview.style.display = 'none';
 
                     recordedDurationSeconds = elapsedTime / 1000;
-                    finalAudioBlob = new Blob(chunks, { type: isVideoMode ? 'video/webm' : 'audio/webm' });
+                    
+                    const file = await fileHandle.getFile();
+                    finalAudioBlob = file;
+
+                    // Revoke previous URLs to prevent memory leak
+                    if (videoPlayer.src) URL.revokeObjectURL(videoPlayer.src);
+                    if (audioPlayer.src) URL.revokeObjectURL(audioPlayer.src);
 
                     if (isVideoMode) {
                         videoPlayer.src = URL.createObjectURL(finalAudioBlob);
@@ -1886,12 +1936,13 @@
                         let className = classNameInput.value.trim() || defaultName;
                         classNameInput.value = className; // Update UI to show the default name if it was empty
                         
-                        saveToDB(finalAudioBlob, {
+                        saveToDB(null, {
                             name: className,
                             size: finalAudioBlob.size,
                             duration: recordedDurationSeconds,
                             type: isVideoMode ? 'video/webm' : 'audio/webm',
-                            configs: finalConfigs
+                            configs: finalConfigs,
+                            opfsName: tempFileName
                         }).then(id => {
                             lastSavedRecordId = id;
                             updateStorageInfo();
@@ -1903,11 +1954,21 @@
                     postRecordBox.style.display = 'block';
 
                     chunks = []; elapsedTime = 0; timeDisplay.innerText = "00:00:00";
+                    if (window.memoryMonitorInterval) clearInterval(window.memoryMonitorInterval);
                     playChime('stop');
                 };
 
                 mediaRecorder.start(5000);
                 checkAudioLevel();
+
+                // Memory Monitor
+                if (window.memoryMonitorInterval) clearInterval(window.memoryMonitorInterval);
+                window.memoryMonitorInterval = setInterval(() => {
+                    if (isRecordingNow && performance.memory) {
+                        const usedMB = (performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1);
+                        console.log(`[RAM Monitor] Used JS Heap: ${usedMB} MB`);
+                    }
+                }, 10000);
 
             } catch (err) {
                 document.getElementById('openHistoryBtn').style.display = 'flex';
@@ -2401,10 +2462,27 @@
                         const id = Number(e.currentTarget.getAttribute('data-id'));
                         const recs = await getAllRecordings();
                         const r = recs.find(x => x.id === id);
-                        if(r && r.blob) {
+                        if(r && (r.blob || r.opfsName)) {
                             historyModal.classList.remove('show');
-                            // Load to player
-                            finalAudioBlob = r.blob;
+                            
+                            try {
+                                if (r.blob) {
+                                    finalAudioBlob = r.blob;
+                                } else if (r.opfsName) {
+                                    const opfsRoot = await navigator.storage.getDirectory();
+                                    const fh = await opfsRoot.getFileHandle(r.opfsName);
+                                    finalAudioBlob = await fh.getFile();
+                                }
+                            } catch (e) {
+                                console.error("OPFS load error", e);
+                                alert("Recording file not found in storage.");
+                                return;
+                            }
+                            
+                            // Revoke previous URLs to prevent memory leak
+                            if (videoPlayer.src) URL.revokeObjectURL(videoPlayer.src);
+                            if (audioPlayer.src) URL.revokeObjectURL(audioPlayer.src);
+
                             lastSavedRecordId = r.id; // Allow renaming in the main input too
                             classNameInput.value = r.name;
                             

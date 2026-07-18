@@ -1,4 +1,6 @@
 @echo off
-echo Opening Smart Recorder App in Chrome...
-start chrome "%~dp0Smart_Recorder_App.html"
+echo Starting local server for ClassRecorder (OPFS support)...
+start /b python -m http.server 8080 > nul 2>&1
+timeout /t 1 /nobreak > nul
+start chrome "http://localhost:8080/Index.html"
 exit
