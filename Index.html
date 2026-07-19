@@ -1467,9 +1467,16 @@
         const instanceId = Math.random().toString(36).substring(2, 9);
         let isRecordingNow = false;
         let recordedTabTitle = "";
-        const activeRecordings = new Set();
+        const activeRecordings = new Map();
         
         function updateGlobalIndicator() {
+            const now = Date.now();
+            for (let [id, timestamp] of activeRecordings.entries()) {
+                if (now - timestamp > 12000) {
+                    activeRecordings.delete(id);
+                }
+            }
+
             const indicator = document.getElementById('globalRecordingStatus');
             const text = document.getElementById('globalStatusText');
             const count = activeRecordings.size;
@@ -1487,8 +1494,8 @@
             if (e.data.type === 'WHO_IS_RECORDING' && isRecordingNow) {
                 syncChannel.postMessage({ type: 'RECORDING_START', id: instanceId });
             }
-            if (e.data.type === 'RECORDING_START') {
-                activeRecordings.add(e.data.id);
+            if (e.data.type === 'RECORDING_START' || e.data.type === 'HEARTBEAT') {
+                activeRecordings.set(e.data.id, Date.now());
                 updateGlobalIndicator();
             }
             if (e.data.type === 'RECORDING_STOP') {
@@ -1498,6 +1505,14 @@
         };
 
         syncChannel.postMessage({ type: 'WHO_IS_RECORDING' });
+
+        setInterval(() => {
+            if (isRecordingNow) {
+                syncChannel.postMessage({ type: 'HEARTBEAT', id: instanceId });
+                activeRecordings.set(instanceId, Date.now());
+            }
+            updateGlobalIndicator();
+        }, 5000);
 
         window.addEventListener('beforeunload', () => {
             if (isRecordingNow) {
@@ -1776,7 +1791,7 @@
 
                 currentStream = stream;
                 isRecordingNow = true;
-                activeRecordings.add(instanceId);
+                activeRecordings.set(instanceId, Date.now());
                 updateGlobalIndicator();
                 syncChannel.postMessage({ type: 'RECORDING_START', id: instanceId });
 
@@ -1846,37 +1861,53 @@
                 const opfsRoot = await navigator.storage.getDirectory();
                 const tempFileName = `record_${Date.now()}_${Math.floor(Math.random()*1000)}.webm`;
                 const fileHandle = await opfsRoot.getFileHandle(tempFileName, { create: true });
-                const writableStream = await fileHandle.createWritable();
-                let writePromise = Promise.resolve();
+
+                let opfsWorker = new Worker('opfs_worker.js');
+                
+                let workerReady = new Promise((resolve, reject) => {
+                    opfsWorker.onmessage = (msg) => {
+                        if (msg.data.type === 'INIT_DONE') resolve();
+                        else if (msg.data.type === 'ERROR') reject(msg.data.error);
+                    };
+                });
+                
+                opfsWorker.postMessage({ type: 'INIT', payload: { fileName: tempFileName } });
+                await workerReady;
 
                 mediaRecorder = new MediaRecorder(new MediaStream(tracksToRecord), options);
 
-                mediaRecorder.ondataavailable = e => {
+                mediaRecorder.ondataavailable = async e => {
                     if (e.data.size > 0) {
-                        writePromise = writePromise.then(async () => {
-                            try {
-                                await writableStream.write(e.data);
-                                totalBytesRecorded += e.data.size;
-                                dataCounter.innerText = (totalBytesRecorded / (1024 * 1024)).toFixed(2) + " MB";
-                                console.log(`[OPFS] Wrote chunk. Total: ${(totalBytesRecorded / (1024 * 1024)).toFixed(2)} MB`);
-                            } catch (err) {
-                                console.error("[OPFS] Write error:", err);
-                            }
-                        });
+                        try {
+                            const buffer = await e.data.arrayBuffer();
+                            // Zero-copy transfer to worker for synchronous writing
+                            opfsWorker.postMessage({ type: 'WRITE', payload: { buffer } }, [buffer]);
+                            
+                            totalBytesRecorded += e.data.size;
+                            dataCounter.innerText = (totalBytesRecorded / (1024 * 1024)).toFixed(2) + " MB";
+                            console.log(`[OPFS Worker] Sent chunk. Total: ${(totalBytesRecorded / (1024 * 1024)).toFixed(2)} MB`);
+                        } catch (err) {
+                            console.error("Worker post error:", err);
+                        }
                     }
                 };
 
                 mediaRecorder.onstop = async () => {
-                    await writePromise; // Wait for pending writes
-                    try {
-                        await writableStream.close();
-                        console.log("[OPFS] Stream closed successfully.");
-                    } catch(err) {
-                        console.error("[OPFS] Stream close error:", err);
-                    }
+                    // Wait for worker to finish writing and close the file
+                    let closePromise = new Promise((resolve) => {
+                        opfsWorker.onmessage = (msg) => {
+                            if (msg.data.type === 'CLOSE_DONE') resolve();
+                        };
+                    });
+                    
+                    opfsWorker.postMessage({ type: 'CLOSE' });
+                    await closePromise;
+                    opfsWorker.terminate();
+                    console.log("[OPFS Worker] Stream closed and worker terminated.");
 
                     stopTimer(); releaseWakeLock(); cancelAnimationFrame(animationId);
                     if (audioContext) audioContext.close();
+                    window.hasWarnedMemory = false;
 
                     isRecordingNow = false;
                     activeRecordings.delete(instanceId);
@@ -1963,10 +1994,24 @@
 
                 // Memory Monitor
                 if (window.memoryMonitorInterval) clearInterval(window.memoryMonitorInterval);
+                window.hasWarnedRAM1500 = false;
+                window.hasWarnedRAM3000 = false;
+                window.hasWarnedRAM5000 = false;
                 window.memoryMonitorInterval = setInterval(() => {
                     if (isRecordingNow && performance.memory) {
                         const usedMB = (performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1);
                         console.log(`[RAM Monitor] Used JS Heap: ${usedMB} MB`);
+                        
+                        if (usedMB > 5000 && !window.hasWarnedRAM5000) {
+                            window.hasWarnedRAM5000 = true;
+                            alert(`🚨 CRITICAL RAM Usage: ${usedMB} MB.\nBrowser crash is imminent. STOP RECORDING NOW!`);
+                        } else if (usedMB > 3000 && !window.hasWarnedRAM3000) {
+                            window.hasWarnedRAM3000 = true;
+                            alert(`⚠️ DANGER: Very High RAM Usage: ${usedMB} MB.\nPlease stop recording immediately to prevent data loss.`);
+                        } else if (usedMB > 1500 && !window.hasWarnedRAM1500) {
+                            window.hasWarnedRAM1500 = true;
+                            alert(`⚠️ High RAM Usage: ${usedMB} MB.\nPlease stop recording to prevent a crash.`);
+                        }
                     }
                 }, 10000);
 
